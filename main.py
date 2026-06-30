@@ -1,7 +1,29 @@
-import torch
+"""
+RLVR Training Pipeline — entry point.
+
+Usage
+-----
+  python main.py                                   # interactive mode selection
+  python main.py --mode 3                          # both real + synthetic
+  python main.py --mode 2 --num_samples 500 --max_steps 300
+  python main.py --mode 1 --num_samples 1000 --max_steps 500 --pass_k 10
+
+Pipeline stages
+---------------
+  1  Load model & tokenizer (4-bit NF4 QLoRA)
+  2  Prepare dataset (real / synthetic / both)
+  3  GRPO training with four reward functions
+  4  Save adapter — then immediately free all training GPU memory
+  5  A/B evaluation  (base model vs. fine-tuned model)
+  6  Comprehensive benchmark suite (τ-Bench pass^k, OOD, Context-Bench)
+"""
+
 import gc
-import argparse
 import sys
+import argparse
+
+import torch
+from transformers import set_seed
 
 from model_setup import load_model_and_tokenizer
 from dataset_prep import prepare_dataset
@@ -14,75 +36,105 @@ from reward_func import (
 from grpo_config import setup_grpo_config
 from trainer import run_training
 from evaluation import rigorous_evaluation, evaluate_model
+from benchmark_eval import run_all_benchmarks
 
 
-def get_dataset_mode():
-    """Get dataset mode from CLI args, or prompt interactively if possible."""
-    parser = argparse.ArgumentParser(description="RLVR Training Pipeline")
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="RLVR Training Pipeline — Qwen2.5 + GRPO + τ-Bench"
+    )
     parser.add_argument(
         "--mode", type=int, choices=[1, 2, 3], default=None,
-        help="Dataset mode: 1=Real Only, 2=Synthetic Only, 3=Both (default)"
+        help="Dataset mode: 1=Real Only, 2=Synthetic Only, 3=Both (default: interactive)",
     )
-    args = parser.parse_args()
+    parser.add_argument(
+        "--num_samples", type=int, default=500,
+        help="Total training samples (default: 500)",
+    )
+    parser.add_argument(
+        "--max_steps", type=int, default=300,
+        help="Maximum GRPO training steps (default: 300)",
+    )
+    parser.add_argument(
+        "--seed", type=int, default=42,
+        help="Global random seed for reproducibility (default: 42)",
+    )
+    parser.add_argument(
+        "--pass_k", type=int, default=5,
+        help="k for τ-Bench pass^k metric (default: 5)",
+    )
+    return parser.parse_args()
 
-    if args.mode is not None:
-        choice = str(args.mode)
+
+def resolve_dataset_mode(mode_int: int | None) -> str:
+    if mode_int is not None:
+        choice = str(mode_int)
     elif sys.stdin.isatty():
-        # Terminal is interactive — safe to prompt
         print("\nWhich dataset mode would you like to use for training?")
-        print("1: Real Data Only (HuggingFace tau2-bench trace)")
-        print("2: Synthetic Data Only (Generated via rules)")
-        print("3: Both (50/50 Mix - Recommended)")
+        print("  1 : Real Data Only   (HuggingFace tau2-bench trace)")
+        print("  2 : Synthetic Only   (Generated via rules)")
+        print("  3 : Both             (50/50 mix — recommended)")
         choice = input("Enter 1, 2, or 3: ").strip()
     else:
-        print("No --mode flag provided and stdin is not interactive. Defaulting to mode 3 (Both).")
+        print("No --mode flag provided and stdin is not a tty. Defaulting to mode 3 (Both).")
         choice = "3"
 
-    if choice == "1":
-        return "real"
-    elif choice == "2":
-        return "synthetic"
-    else:
-        return "both"
+    return {"1": "real", "2": "synthetic"}.get(choice, "both")
 
 
-if __name__ == "__main__":
-    print("🚀 Starting RLVR Pipeline...")
+def main() -> None:
+    args = parse_args()
 
-    dataset_mode = get_dataset_mode()
-    print(f"Selected dataset mode: {dataset_mode}")
+    # Global seed — covers Python random, NumPy, and PyTorch
+    set_seed(args.seed)
+    print(f"Seed: {args.seed}")
+    print("Starting RLVR Pipeline...")
 
-    # 1. Load model & tokenizer
+    dataset_mode = resolve_dataset_mode(args.mode)
+    print(f"Dataset mode : {dataset_mode}")
+    print(f"Samples      : {args.num_samples}")
+    print(f"Max steps    : {args.max_steps}")
+
+    # ── Stage 1: Model ────────────────────────────────────────────────────────
     model, tokenizer = load_model_and_tokenizer()
 
-    # 2. Prepare dataset (train + validation split)
-    train_dataset, val_dataset = prepare_dataset(tokenizer, num_samples=50, mode=dataset_mode)
+    # ── Stage 2: Dataset ──────────────────────────────────────────────────────
+    train_dataset, val_dataset = prepare_dataset(
+        tokenizer, num_samples=args.num_samples, mode=dataset_mode
+    )
 
-    # 3. Define reward functions
+    # ── Stage 3: Train ────────────────────────────────────────────────────────
     reward_funcs = [
         format_reward_func,
         correctness_reward_func,
         argument_fidelity_reward_func,
         trajectory_order_reward_func,
     ]
+    training_args = setup_grpo_config(max_steps=args.max_steps)
+    trainer = run_training(
+        model, tokenizer, train_dataset, reward_funcs, training_args,
+        eval_dataset=val_dataset,
+    )
 
-    # 4. Setup GRPO config
-    training_args = setup_grpo_config()
-
-    # 5. Train (with early stopping on val reward)
-    trainer = run_training(model, tokenizer, train_dataset, reward_funcs, training_args,
-                           eval_dataset=val_dataset)
-
-    # 6. Rigorous A/B evaluation (runs before clearing training model)
-    rigorous_evaluation(adapter_path=training_args.output_dir)
-
-    # 7. Clear training memory
+    # ── Stage 4: Free training memory BEFORE loading eval models ─────────────
+    # rigorous_evaluation and benchmark_eval each load their own model copy.
+    # Keeping the training model alive here would OOM on any single GPU < 40 GB.
+    adapter_path = training_args.output_dir
     del model
     del trainer
     gc.collect()
     torch.cuda.empty_cache()
+    print("Training memory freed. Starting evaluation stages...")
 
-    # 8. Final single-prompt evaluation
-    evaluate_model(adapter_path=training_args.output_dir)
+    # ── Stage 5: A/B evaluation ───────────────────────────────────────────────
+    rigorous_evaluation(adapter_path=adapter_path)
+    evaluate_model(adapter_path=adapter_path)
 
-    print("✅ Pipeline Complete!")
+    # ── Stage 6: Benchmark suite ──────────────────────────────────────────────
+    run_all_benchmarks(adapter_path=adapter_path, k=args.pass_k)
+
+    print("\nPipeline complete.")
+
+
+if __name__ == "__main__":
+    main()

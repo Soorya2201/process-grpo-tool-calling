@@ -1,133 +1,180 @@
 # RLVR Pipeline
 
-Fine-tunes **Qwen2.5-7B-Instruct** on the tau2-bench customer support benchmark using **GRPO** (Group Relative Policy Optimization) via HuggingFace TRL. 
-
-The model is trained to output structured JSON tool-call sequences instead of conversational responses.
-
----
-
-
-
-### Install dependencies
-
-```bash
-pip install -r requirements.txt
-```
-## Run my Work 
-
-```bash
-python main.py
-```
-
----
-
-
-## Project Structure
-
-```
-.
-├── main.py            # Entry point — runs the full pipeline
-├── model_setup.py     # Loads Qwen2.5-7B with 4-bit quantization + LoRA
-├── dataset_prep.py    # tau2-bench dataset loading + synthetic task generation
-├── reward_func.py     # GRPO reward functions (format + correctness)
-├── grpo_config.py     # All training hyperparameters
-├── trainer.py         # GRPOTrainer training loop
-├── evaluation.py      # A/B evaluation: base model vs fine-tuned model
-├── requirements.txt   # Python dependencies
-└── README.md
-```
+Fine-tunes **Qwen2.5-7B-Instruct** on the τ-Bench customer support benchmark using
+**GRPO** (Group Relative Policy Optimization) via HuggingFace TRL.
+The model learns to output structured JSON tool-call sequences instead of
+conversational prose, evaluated against three complementary benchmarks.
 
 ---
 
 ## Requirements
 
 - Python 3.10+
-- CUDA-capable GPU with **at least 16GB VRAM** (24GB recommended)
-- CUDA 11.8 or higher
+- CUDA-capable GPU with at least **16 GB VRAM** (24 GB recommended for V100/A100)
+- CUDA 11.8+
 
-
-
-> **Note:** `bitsandbytes` requires a CUDA-enabled GPU. CPU-only machines are not supported.
+> `bitsandbytes` requires a CUDA-enabled GPU. CPU-only machines are not supported.
 
 ---
 
+## Install
 
-On launch, you will be prompted to choose a dataset mode:
-
-```
-Which dataset mode would you like to use for training?
-1: Real Data Only (HuggingFace tau2-bench trace)
-2: Synthetic Data Only (Generated via rules)
-3: Both (50/50 Mix - Recommended)
-
-Enter 1, 2, or 3:
+```bash
+pip install -r requirements.txt
+wandb login          # required for experiment tracking
 ```
 
-The pipeline will then run end-to-end:
+---
 
-1. Load Qwen2.5-7B-Instruct (4-bit NF4 quantization)
-2. Apply LoRA adapters
-3. Prepare the training dataset
-4. Run GRPO training
-5. Save the fine-tuned adapter to `./qwen-taubench-rlvr`
-6. Run A/B evaluation comparing base vs fine-tuned model
-7. Run a final single-prompt sanity check
+## Run
+
+```bash
+# Interactive mode selection
+python main.py
+
+# Non-interactive (recommended for reproducibility)
+python main.py --mode 3 --num_samples 500 --max_steps 300
+
+# Full training run
+python main.py --mode 3 --num_samples 1000 --max_steps 500 --pass_k 10
+```
+
+### CLI flags
+
+| Flag | Default | Description |
+|---|---|---|
+| `--mode` | interactive | `1`=Real Only, `2`=Synthetic Only, `3`=Both |
+| `--num_samples` | 500 | Total training samples |
+| `--max_steps` | 300 | GRPO optimizer steps |
+| `--seed` | 42 | Global random seed |
+| `--pass_k` | 5 | k for τ-Bench pass^k metric |
+
+---
+
+## Project Structure
+
+```
+.
+├── main.py            # Entry point — orchestrates all stages
+├── model_setup.py     # Qwen2.5-7B in 4-bit NF4 QLoRA + MODEL_ID constant
+├── dataset_prep.py    # tau2-bench loading + synthetic task generation
+├── reward_func.py     # Four GRPO reward functions
+├── grpo_config.py     # Training hyperparameters
+├── trainer.py         # GRPOTrainer wrapper
+├── evaluation.py      # A/B evaluation: base model vs. fine-tuned model
+├── benchmark_eval.py  # Benchmark suite: τ-Bench pass^k, OOD, Context-Bench
+└── requirements.txt   # Pinned dependencies
+```
+
+---
+
+## Pipeline Stages
+
+| Stage | Description |
+|---|---|
+| 1 | Load Qwen2.5-7B-Instruct (4-bit NF4, LoRA rank 16) |
+| 2 | Prepare dataset (real τ-bench traces + synthetic retail tasks) |
+| 3 | GRPO training with four reward axes |
+| 4 | Save adapter → **free all training GPU memory** |
+| 5 | A/B evaluation: base vs. fine-tuned JSON formatting accuracy |
+| 6 | Benchmark suite (τ-Bench pass^k + OOD + Context-Bench) |
 
 ---
 
 ## Reward Functions
 
-Two reward functions are composed additively during training:
-
-| Function | What it measures | Reward Range |
+| Function | What it measures | Range |
 |---|---|---|
-| `format_reward_func` | Valid JSON structure with a `name` key | -1.0 to +0.5 |
-| `correctness_reward_func` | Correct tool selected for the user intent | -2.0 to +1.0 |
+| `format_reward_func` | Valid JSON array with `name` + `arguments` keys | −1.0 to +1.0 |
+| `correctness_reward_func` | Correct tool names (F1-style recall − hallucination penalty) | −0.5 to +1.0 |
+| `argument_fidelity_reward_func` | Correct argument values (field-level key/value match) | −0.5 to +1.0 |
+| `trajectory_order_reward_func` | Correct invocation order (LCS ratio) | 0.0 to +1.0 |
+
+GRPOTrainer averages all four signals per completion.
+
+---
+
+## Benchmark Evaluation Suite
+
+Three evaluations run automatically after training:
+
+### 1. τ-Bench pass^k (retail domain)
+Runs k independent rollouts per prompt. A prompt *passes pass^k* only when
+all k runs produce the correct tool-call sequence.
+- **pass^k** — fraction of prompts correct on ALL k runs (reliability)
+- **pass@1** — fraction of prompts correct on at least 1 run (capability ceiling)
+- **mean consistency** — average per-prompt success rate
+
+### 2. Out-of-Domain Robustness (airline + telecom)
+Tests whether GRPO induced generalizable JSON tool-calling behaviour or
+memorised retail tool names. The model sees airline / telecom system prompts
+it was never trained on. Measures valid JSON rate, name-field rate, args-field rate.
+
+### 3. Context-Bench Multi-Turn
+Each scenario presents a 2-turn conversation where a prior assistant turn
+already called `get_order_status` on a specific order ID. The user then
+requests a follow-up (refund / exchange). Measures:
+- **tool recall** — did the model call the right follow-up tool?
+- **context arg accuracy** — did it carry the correct `order_id` from the prior turn?
 
 ---
 
 ## Key Hyperparameters
 
-| Parameter | Value |
-|---|---|
-| Base Model | Qwen/Qwen2.5-7B-Instruct |
-| Quantization | 4-bit NF4 (BitsAndBytes) |
-| LoRA Rank | 16 |
-| LoRA Alpha | 32 |
-| Learning Rate | 1e-5 |
-| LR Scheduler | Cosine |
-| Training Steps | 75 |
-| Batch Size | 1 + 8 gradient accumulation steps |
-| GRPO Generations | 4 per prompt |
-| Max Completion Tokens | 128 |
-| KL Beta | 0.01 |
-| Optimizer | AdamW (torch) |
+| Parameter | Value | Notes |
+|---|---|---|
+| Base Model | Qwen/Qwen2.5-7B-Instruct | |
+| Quantization | 4-bit NF4 (BitsAndBytes) | |
+| LoRA Rank | 16 | alpha=32, dropout=0.05 |
+| Optimizer | paged_adamw_8bit | Prevents OOM from full-precision optimizer states |
+| Learning Rate | 1e-5 | Cosine schedule, 10% warmup |
+| Training Steps | 300 (CLI) | |
+| Batch Size | 1 + 8 grad accumulation steps | |
+| GRPO Generations | 8 | Minimum for stable advantage estimates |
+| Max Completion Tokens | 512 | Headroom for multi-tool JSON |
+| KL Beta | 0.04 | |
+| Precision | auto (bf16 on Ampere+, fp16 on Volta) | |
+| Logging | Weights & Biases | |
 
 ---
 
 ## Output
 
-After training, the fine-tuned LoRA adapter is saved to:
+Fine-tuned LoRA adapter saved to `./qwen-taubench-rlvr/`.
 
+Example benchmark output:
 ```
-./qwen-taubench-rlvr/
-```
+══════════════════════════════════════════════════════════════
+  BENCHMARK RESULTS
+══════════════════════════════════════════════════════════════
 
-Evaluation results are printed to stdout:
+  1. τ-Bench (10 retail prompts, k=5)
+     pass^5            72.0%  ← all 5 runs correct
+     pass@1            94.0%  ← at least 1 run correct
+     mean consistency  83.0%  ← avg success rate / prompt
 
-```
-=== Evaluation Results ===
-Base Model JSON Formatting Accuracy: 40.0%
-Finetuned Model JSON Formatting Accuracy: 80.0%
+  2. Out-of-Domain Robustness
+     [airline ]  valid JSON  80%  |  has name  75%  |  has args  65%
+     [telecom ]  valid JSON  85%  |  has name  80%  |  has args  70%
+     [combined]  OOD score   77.5%
+
+  3. Context-Bench Multi-Turn (5 scenarios)
+     tool recall          80.0%  ← correct follow-up tool
+     context arg acc      60.0%  ← correct order_id from prior turn
+     context score        70.0%  ← combined
+══════════════════════════════════════════════════════════════
 ```
 
 ---
 
-## Scaling
+## Scaling Guide
 
-**Larger models (13B–70B):** Lower learning rate to `5e-6`, increase LoRA rank to `32–64`, keep GRPO generations at 4.
-
-**Smaller models (1B–3B):** Raise learning rate to `3e-5`, increase GRPO generations to `8–16`, increase batch size to `4–8`.
+| Hardware | Recommended changes |
+|---|---|
+| **A100 80 GB** | Remove quantization, use bf16 full precision, increase `num_generations=16`, `per_device_train_batch_size=4` |
+| **A100 40 GB / H100** | Current config (QLoRA NF4) is tuned for this tier |
+| **V100 16 GB** | Keep QLoRA; reduce `gradient_accumulation_steps=4`, use `fp16=True` |
+| **70B model** | `lora_r=64`, `learning_rate=5e-6`, `num_generations=8`, multi-GPU with DeepSpeed ZeRO-3 |
 
 ---
 
