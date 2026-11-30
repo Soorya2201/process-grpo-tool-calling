@@ -1,29 +1,18 @@
-# RLVR Pipeline
+# Tau-bench RLVR: GRPO fine-tuning Qwen2.5-7B for structured tool calls
 
-Fine-tunes **Qwen2.5-7B-Instruct** on the τ-Bench customer support benchmark using
-**GRPO** (Group Relative Policy Optimization) via HuggingFace TRL.
-The model learns to output structured JSON tool-call sequences instead of
-conversational prose, evaluated against three complementary benchmarks.
+**Reinforcement learning from verifiable rewards (RLVR) that teaches Qwen2.5-7B-Instruct to answer customer-support requests with the correct sequence of JSON tool calls instead of conversational prose. It runs on a single GPU with 4-bit QLoRA and GRPO, and goes after the two open problems in RL for LLM agents: reward hacking and long-horizon credit assignment.**
 
-On top of the baseline, the repo goes after the two open problems in RL for
-LLM agents:
+![License](https://img.shields.io/badge/license-MIT-yellow.svg)
 
-1. **Reward hacking → process supervision.** A red-team audit shows that
-   outcome-style rewards give 8/8 adversarial exploits ≥83% of the gold reward
-   (including refunding *another customer's* order). A step-verified process
-   reward closes all 8, and a GRPO trainer variant turns the step labels into
-   **token-level advantages** (DeepSeekMath §4.1.3).
-2. **Multi-turn agentic RL → long-horizon credit assignment.** A stateful,
-   resettable τ-bench-style environment (final-DB-state reward) plus four
-   turn-level credit estimators (outcome-GRPO, return-to-go, **GiGPO**,
-   **VinePPO**). A benchmark measures how often each one blames the *actual*
-   point of no return in failed episodes of up to ~125 steps.
+## Highlights
 
-Results are below; the baseline pipeline docs follow.
+- **Reward hacking, measured and closed.** A red-team audit (`reward_hacking.py`) shows outcome-style rewards give **8/8 adversarial exploits ≥ 83% of the gold reward**, including refunding *another customer's* order. A step-verified process reward closes **all 8**.
+- **Process supervision in GRPO.** `ProcessGRPOTrainer` replaces GRPO's single per-completion advantage with **token-level step advantages** (DeepSeekMath §4.1.3), so a correct lookup is no longer blamed for the wrong refund after it.
+- **Multi-turn agentic RL.** A stateful, resettable τ-bench-style environment where reward is final-DB-state == goal, plus a multi-turn trainer with turn-level credit assignment (outcome-GRPO, return-to-go, **GiGPO**, **VinePPO**).
+- **"Was the fatal mistake at step 12 or step 148?" answered with data.** On episodes up to ~125 steps, outcome-only GRPO localises the failing step **at chance (3%)**; VinePPO localises it **88%** of the time.
+- **Verified, not just written.** 45 tests, including end-to-end runs of both trainers on a tiny Qwen2 checkpoint with real TRL 0.15.2.
 
----
-
-## Research Highlights: Reward Hacking & Credit Assignment
+## Research: reward hacking and long-horizon credit assignment
 
 ### 1. Reward hacking audit → process supervision
 
@@ -139,208 +128,105 @@ from the untruncated distribution.
 
 ---
 
----
+## Why RLVR for tool calling
 
-## Requirements
+[tau2-bench](https://github.com/sierra-research/tau2-bench) measures whether an LLM can act as a support agent: read a request and emit the right tool calls (`get_order_status`, `refund_order`, `exchange_item`). Instruction-tuned models chat well but are unreliable at strict, structured output. They wrap JSON in prose, invent fields, or pick a plausible tool instead of the correct one. All of those failures can be **checked by a program**, so the reward can be computed exactly, with no human preference labels.
 
-- Python 3.10+
-- CUDA-capable GPU with at least **16 GB VRAM** (24 GB recommended for V100/A100)
-- CUDA 11.8+
+## Baseline reward design (`reward_func.py`)
 
-> `bitsandbytes` requires a CUDA-enabled GPU. CPU-only machines are not supported.
+| Reward | Checks | Range |
+|---|---|---|
+| `format_reward_func` | Output parses as JSON tool calls; every call has `name` (+0.5) and `arguments` (+1.0) | -1.0 to 1.0 |
+| `correctness_reward_func` | Multiset recall of ground-truth tool names, minus a penalty for hallucinated tools | -0.5 to 1.0 |
+| `argument_fidelity_reward_func` | Field-level exact match of each *reference* call's arguments (recall) | -0.5 to 1.0 |
+| `trajectory_order_reward_func` | Longest-common-subsequence ratio between predicted and expected call order | 0.0 to 1.0 |
 
----
+TRL sums the four rewards (weight 1.0 each) and normalises within each group. The audit above shows why `--algo process_grpo` replaces them with the single step-verified `process_reward_func`.
 
-## Install
+## Pipeline
+
+```
+python main.py --mode 3 [--algo grpo|process_grpo]
+  1. Load Qwen2.5-7B-Instruct in 4-bit NF4, attach LoRA adapters        model_setup.py
+  2. Build tasks (real / synthetic / 50-50), 80/20 train/val split       dataset_prep.py
+  3. GRPO: 8 generations per prompt, scored by the rewards                trainer.py, grpo_config.py
+     (process_grpo: + token-level process advantages)                    process_grpo_trainer.py
+  4. A/B evaluation: base vs. fine-tuned on held-out prompts              evaluation.py
+  5. Benchmarks: tau-bench pass^k, out-of-domain, multi-turn context      benchmark_eval.py
+
+python main.py --algo multiturn --credit gigpo|vine|outcome|return_to_go
+  agent loop in retail_env.py, turn-level advantages, clipped PG + KL    multiturn_trainer.py
+```
+
+## Hyperparameters (`grpo_config.py`)
+
+| Parameter | Value |
+|---|---|
+| Base model | Qwen/Qwen2.5-7B-Instruct |
+| Quantization | 4-bit NF4 (bitsandbytes), bf16 compute |
+| LoRA | r = 16, α = 32, q/k/v/o + gate/up/down projections |
+| Optimizer / LR | paged AdamW 8-bit, 1e-5, cosine schedule, 10% warmup |
+| Steps | 300 (CLI `--max_steps`) |
+| Batch | 8 per device (= one prompt × 8 generations) × 4 gradient accumulation |
+| GRPO generations | 8 per prompt, max 512 completion tokens |
+| KL β | 0.04 |
+
+## Results
+
+```
+=== Evaluation Results ===
+Base Model JSON Formatting Accuracy: 40.0%
+Finetuned Model JSON Formatting Accuracy: 80.0%
+```
+
+**Scope of this result:** the A/B check runs on **5 held-out prompts**, so 40% → 80% is 2/5 → 4/5 valid JSON tool calls after a 75-step run on 40 training tasks. It measures *format* compliance, not tool-choice correctness. It shows that the reward signal moves the model in the right direction; it is not a benchmark score.
+
+**Next steps:** 7B runs comparing `--algo grpo` vs `process_grpo` and sweeping `--credit` in the multi-turn env; evaluate on the full tau2-bench test split; run multiple seeds.
+
+## Run it
+
+GPU training needs Python 3.10+ and a CUDA GPU with 16 GB+ VRAM (24 GB recommended). The audit, environment, credit-assignment benchmark and tests run on CPU.
 
 ```bash
 pip install -r requirements.txt
-wandb login          # required for experiment tracking
-```
 
----
-
-## Run
-
-```bash
-# Interactive mode selection
-python main.py
-
-# Non-interactive (recommended for reproducibility)
-python main.py --mode 3 --num_samples 500 --max_steps 300
-
-# Full training run
-python main.py --mode 3 --num_samples 1000 --max_steps 500 --pass_k 10
-
-# Process supervision: step-verified reward + token-level process advantages
-python main.py --algo process_grpo --mode 3 --process_coef 1.0
-
-# Multi-turn agent RL in the stateful retail env
-python main.py --algo multiturn --credit gigpo --max_steps 200
+# GPU training
+python main.py --mode 3                                   # baseline GRPO (1 = real, 2 = synthetic, 3 = 50/50)
+python main.py --algo process_grpo --mode 3               # process supervision
+python main.py --algo multiturn --credit gigpo            # multi-turn agent RL
 python main.py --algo multiturn --credit vine --vine_k 4
 
-# CPU-only research tooling (no GPU, no model download)
-python reward_hacking.py                              # reward red-team audit
-python experiments/credit_assignment_bench.py         # blame-localisation sweep (~1 min)
-pytest tests -q                                       # 45 tests; trainer smoke tests use a tiny Qwen2
+# CPU research tooling (no GPU, no model download)
+python reward_hacking.py                                  # reward red-team audit
+python experiments/credit_assignment_bench.py             # blame-localisation sweep (~1 min)
+pytest tests -q                                           # 45 tests
 ```
 
-### CLI flags
-
-| Flag | Default | Description |
-|---|---|---|
-| `--mode` | interactive | `1`=Real Only, `2`=Synthetic Only, `3`=Both |
-| `--num_samples` | 500 | Total training samples |
-| `--max_steps` | 300 | GRPO optimizer steps |
-| `--seed` | 42 | Global random seed |
-| `--pass_k` | 5 | k for τ-Bench pass^k metric |
-| `--algo` | `grpo` | `grpo` (outcome rewards), `process_grpo` (token-level process advantages), `multiturn` (agent loop) |
-| `--process_coef` | 1.0 | `process_grpo`: weight of the dense process advantage |
-| `--credit` | `gigpo` | `multiturn`: `outcome` \| `return_to_go` \| `gigpo` \| `vine` |
-| `--vine_k` | 4 | `multiturn` + `vine`: Monte-Carlo branches per visited state |
-| `--max_intents` | 3 | `multiturn`: intents per task (horizon ≈ 4 steps per intent) |
-
----
-
-## Project Structure
+## Repository layout
 
 ```
-.
-├── main.py            # Entry point — orchestrates all stages
-├── model_setup.py     # Qwen2.5-7B in 4-bit NF4 QLoRA + MODEL_ID constant
-├── dataset_prep.py    # tau2-bench loading + synthetic task generation
-├── reward_func.py     # Four GRPO reward functions
-├── grpo_config.py     # Training hyperparameters
-├── trainer.py         # GRPOTrainer wrapper
-├── evaluation.py      # A/B evaluation: base model vs. fine-tuned model
-├── benchmark_eval.py  # Benchmark suite: τ-Bench pass^k, OOD, Context-Bench
-│
-├── reward_hacking.py        # Red-team audit: 8 exploits vs. any reward function
-├── process_reward.py        # Step verifier, scalar process reward, token-level advantages
-├── process_grpo_trainer.py  # GRPOTrainer subclass with (B, T) process advantages
-├── retail_env.py            # Stateful τ-bench-style env, scripted user, point-of-no-return
-├── credit_assignment.py     # outcome / return-to-go / GiGPO / VinePPO estimators
-├── multiturn_trainer.py     # Multi-turn rollouts + turn-level clipped PG + KL
-├── experiments/credit_assignment_bench.py   # Blame-localisation benchmark
-├── results/                 # Saved audit + benchmark outputs
-├── tests/                   # pytest: logic tests + tiny-model trainer smoke tests
-└── requirements.txt         # Pinned dependencies
+main.py                    entry point: --algo grpo | process_grpo | multiturn
+model_setup.py             4-bit NF4 Qwen2.5-7B + LoRA
+dataset_prep.py            tau2 trace formatting + synthetic task generator
+reward_func.py             four baseline verifiable reward functions
+grpo_config.py             GRPO hyperparameters
+trainer.py                 GRPOTrainer wrapper with early stopping
+evaluation.py              base vs. fine-tuned A/B evaluation
+benchmark_eval.py          tau-bench pass^k, out-of-domain, multi-turn context
+
+reward_hacking.py          red-team audit: 8 exploits vs. any reward function
+process_reward.py          step verifier, scalar process reward, token-level advantages
+process_grpo_trainer.py    GRPOTrainer subclass with (B, T) process advantages
+retail_env.py              stateful tau-bench-style env, scripted user, point of no return
+credit_assignment.py       outcome / return-to-go / GiGPO / VinePPO estimators
+multiturn_trainer.py       multi-turn rollouts + turn-level clipped PG + KL
+experiments/               credit-assignment blame-localisation benchmark
+results/                   saved audit and benchmark outputs
+tests/                     logic tests + tiny-Qwen2 trainer smoke tests
 ```
 
----
+## License
 
-## Pipeline Stages
+MIT — see [LICENSE](LICENSE).
 
-| Stage | Description |
-|---|---|
-| 1 | Load Qwen2.5-7B-Instruct (4-bit NF4, LoRA rank 16) |
-| 2 | Prepare dataset (real τ-bench traces + synthetic retail tasks) |
-| 3 | GRPO training with four reward axes |
-| 4 | Save adapter → **free all training GPU memory** |
-| 5 | A/B evaluation: base vs. fine-tuned JSON formatting accuracy |
-| 6 | Benchmark suite (τ-Bench pass^k + OOD + Context-Bench) |
-
----
-
-## Reward Functions
-
-| Function | What it measures | Range |
-|---|---|---|
-| `format_reward_func` | Valid JSON array with `name` + `arguments` keys | −1.0 to +1.0 |
-| `correctness_reward_func` | Correct tool names (F1-style recall − hallucination penalty) | −0.5 to +1.0 |
-| `argument_fidelity_reward_func` | Correct argument values (field-level key/value match) | −0.5 to +1.0 |
-| `trajectory_order_reward_func` | Correct invocation order (LCS ratio) | 0.0 to +1.0 |
-
-TRL sums the reward functions (weight 1.0 each) and then normalises within the group.
-`--algo process_grpo` replaces all four with the single step-verified `process_reward_func`
-(see below).
-
----
-
-## Benchmark Evaluation Suite
-
-Three evaluations run automatically after training:
-
-### 1. τ-Bench pass^k (retail domain)
-Runs k independent rollouts per prompt. A prompt *passes pass^k* only when
-all k runs produce the correct tool-call sequence.
-- **pass^k** — fraction of prompts correct on ALL k runs (reliability)
-- **pass@1** — fraction of prompts correct on at least 1 run (capability ceiling)
-- **mean consistency** — average per-prompt success rate
-
-### 2. Out-of-Domain Robustness (airline + telecom)
-Tests whether GRPO induced generalizable JSON tool-calling behaviour or
-memorised retail tool names. The model sees airline / telecom system prompts
-it was never trained on. Measures valid JSON rate, name-field rate, args-field rate.
-
-### 3. Context-Bench Multi-Turn
-Each scenario presents a 2-turn conversation where a prior assistant turn
-already called `get_order_status` on a specific order ID. The user then
-requests a follow-up (refund / exchange). Measures:
-- **tool recall** — did the model call the right follow-up tool?
-- **context arg accuracy** — did it carry the correct `order_id` from the prior turn?
-
----
-
-## Key Hyperparameters
-
-| Parameter | Value | Notes |
-|---|---|---|
-| Base Model | Qwen/Qwen2.5-7B-Instruct | |
-| Quantization | 4-bit NF4 (BitsAndBytes) | |
-| LoRA Rank | 16 | alpha=32, dropout=0.05 |
-| Optimizer | paged_adamw_8bit | Prevents OOM from full-precision optimizer states |
-| Learning Rate | 1e-5 | Cosine schedule, 10% warmup |
-| Training Steps | 300 (CLI) | |
-| Batch Size | 8 per device (= one prompt × 8 generations) + 4 grad accumulation | TRL requires batch divisible by `num_generations` |
-| GRPO Generations | 8 | Minimum for stable advantage estimates |
-| Max Completion Tokens | 512 | Headroom for multi-tool JSON |
-| KL Beta | 0.04 | |
-| Precision | auto (bf16 on Ampere+, fp16 on Volta) | |
-| Logging | Weights & Biases | |
-
----
-
-## Output
-
-Fine-tuned LoRA adapter saved to `./qwen-taubench-rlvr/`.
-
-Example benchmark output:
-```
-══════════════════════════════════════════════════════════════
-  BENCHMARK RESULTS
-══════════════════════════════════════════════════════════════
-
-  1. τ-Bench (10 retail prompts, k=5)
-     pass^5            72.0%  ← all 5 runs correct
-     pass@1            94.0%  ← at least 1 run correct
-     mean consistency  83.0%  ← avg success rate / prompt
-
-  2. Out-of-Domain Robustness
-     [airline ]  valid JSON  80%  |  has name  75%  |  has args  65%
-     [telecom ]  valid JSON  85%  |  has name  80%  |  has args  70%
-     [combined]  OOD score   77.5%
-
-  3. Context-Bench Multi-Turn (5 scenarios)
-     tool recall          80.0%  ← correct follow-up tool
-     context arg acc      60.0%  ← correct order_id from prior turn
-     context score        70.0%  ← combined
-══════════════════════════════════════════════════════════════
-```
-
----
-
-## Scaling Guide
-
-| Hardware | Recommended changes |
-|---|---|
-| **A100 80 GB** | Remove quantization, use bf16 full precision, increase `num_generations=16`, `per_device_train_batch_size=4` |
-| **A100 40 GB / H100** | Current config (QLoRA NF4) is tuned for this tier |
-| **V100 16 GB** | Keep QLoRA; reduce `gradient_accumulation_steps=4`, use `fp16=True` |
-| **70B model** | `lora_r=64`, `learning_rate=5e-6`, `num_generations=8`, multi-GPU with DeepSpeed ZeRO-3 |
-
----
-
-## Author
-
-Soorya Narayanan V
+Soorya Narayanan · [GitHub](https://github.com/Soorya2201) · [LinkedIn](https://www.linkedin.com/in/soorya-venkat)
