@@ -10,54 +10,24 @@ Four orthogonal reward axes, each returning a list of floats in [-1.0, 1.0]:
 GRPOTrainer averages these four signals internally per completion.
 """
 
-import json
-from typing import Optional, List
+from collections import Counter
+from typing import List, Optional
+
+from process_reward import parse_tool_calls_with_spans
 
 
-def _parse_tool_calls(completion: str) -> Optional[List[dict]]:
-    """Parse a completion string into a list of tool-call dicts.
+def _parse_tool_calls(completion) -> Optional[List[dict]]:
+    """Parse a completion into a list of tool-call dicts (lenient: tolerates prose).
 
-    Strategy (in order):
-      1. Try the whole string as JSON.
-      2. Find the first '[' and scan backwards for the longest valid JSON array.
-      3. Fall back to the first '{' for a single-object response.
-
-    This avoids greedy-regex over-matching (e.g. '[...] text [...]' capturing
-    the entire outer span) and handles prefix prose before the JSON payload.
+    Delegates to process_reward.parse_tool_calls_with_spans, which uses
+    json.JSONDecoder.raw_decode from each candidate '[' / '{'. The previous
+    implementation called json.loads on every (start, end) substring, O(n^3) in
+    completion length, inside the reward loop on every GRPO generation.
     """
-    text = completion.strip()
-
-    # Fast path: entire string is valid JSON
-    try:
-        parsed = json.loads(text)
-        if isinstance(parsed, list):
-            return parsed
-        if isinstance(parsed, dict):
-            return [parsed]
-    except json.JSONDecodeError:
-        pass
-
-    # Find the first JSON array
-    for start in (i for i, ch in enumerate(text) if ch == "["):
-        for end in range(len(text), start, -1):
-            try:
-                parsed = json.loads(text[start:end])
-                if isinstance(parsed, list):
-                    return parsed
-            except json.JSONDecodeError:
-                continue
-
-    # Fall back to first JSON object
-    for start in (i for i, ch in enumerate(text) if ch == "{"):
-        for end in range(len(text), start, -1):
-            try:
-                parsed = json.loads(text[start:end])
-                if isinstance(parsed, dict):
-                    return [parsed]
-            except json.JSONDecodeError:
-                continue
-
-    return None
+    if isinstance(completion, list) and completion and isinstance(completion[0], dict):
+        completion = completion[0].get("content", "")  # TRL conversational format
+    parsed = parse_tool_calls_with_spans(completion)
+    return parsed.calls if parsed.ok else None
 
 
 # ---------------------------------------------------------------------------
@@ -105,7 +75,9 @@ def correctness_reward_func(completions, **kwargs) -> List[float]:
         if not gt_names or not pred_names:
             rewards.append(-0.5)
             continue
-        hits          = sum(1 for n in pred_names if n in gt_names)
+        # Multiset intersection: a duplicate of a correct call is NOT a second hit.
+        # (Membership counting let [a, a] score full recall against [a, b].)
+        hits           = sum((Counter(pred_names) & Counter(gt_names)).values())
         hallucinations = len(pred_names) - hits
         reward = (hits / len(gt_names)) - 0.5 * (hallucinations / max(len(pred_names), 1))
         rewards.append(max(-0.5, min(1.0, reward)))
@@ -133,34 +105,32 @@ def argument_fidelity_reward_func(completions, **kwargs) -> List[float]:
             rewards.append(-0.5)
             continue
 
-        gt_by_name = {
-            t["name"]: t.get("arguments", {})
-            for t in gt_tools
-            if isinstance(t, dict) and "name" in t
-        }
-
+        # Score every REFERENCE call (recall), matching each to at most one
+        # unused prediction with the same name. Scoring predictions instead
+        # (precision) let a completion that skips the write call score ~0.9.
+        used = [False] * len(parsed)
         scores = []
-        for pred in parsed:
-            if not isinstance(pred, dict) or "name" not in pred:
-                scores.append(0.0)
+        for gt in gt_tools:
+            if not isinstance(gt, dict) or "name" not in gt:
                 continue
-            if pred["name"] not in gt_by_name:
-                scores.append(0.0)
-                continue
-
-            pred_args = pred.get("arguments", {})
-            gt_args   = gt_by_name[pred["name"]]
-
-            if not gt_args:
-                # No expected args — full credit if model also produces none
-                scores.append(1.0 if not pred_args else 0.5)
-                continue
-
-            matched = sum(
-                1 for k, v in gt_args.items()
-                if k in pred_args and str(pred_args[k]).strip() == str(v).strip()
-            )
-            scores.append(matched / len(gt_args))
+            gt_args = gt.get("arguments", {}) or {}
+            best, best_j = 0.0, None
+            for j, pred in enumerate(parsed):
+                if used[j] or not isinstance(pred, dict) or pred.get("name") != gt["name"]:
+                    continue
+                pred_args = pred.get("arguments", {}) or {}
+                if not isinstance(pred_args, dict):
+                    pred_args = {}
+                if not gt_args:
+                    s = 1.0 if not pred_args else 0.5
+                else:
+                    s = sum(1 for k, v in gt_args.items()
+                            if k in pred_args and str(pred_args[k]).strip() == str(v).strip()) / len(gt_args)
+                if best_j is None or s > best:
+                    best, best_j = s, j
+            if best_j is not None:
+                used[best_j] = True
+            scores.append(best)
 
         if not scores:
             rewards.append(-0.5)

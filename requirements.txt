@@ -1,9 +1,11 @@
-torch==2.3.1
-transformers==4.44.2
-trl==0.9.6
-peft==0.12.0
-bitsandbytes==0.43.3
-datasets==2.20.0
-accelerate==0.33.0
+# GRPOTrainer first shipped in trl 0.14; process_grpo_trainer.py is verified on 0.15.2.
+torch==2.5.1
+transformers==4.48.3
+trl==0.15.2
+peft==0.14.0
+bitsandbytes==0.45.0
+datasets==3.2.0
+accelerate==1.3.0
 numpy==1.26.4
-wandb==0.17.9
+wandb==0.19.1
+pytest>=8.0

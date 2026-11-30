@@ -10,9 +10,9 @@ from transformers import EarlyStoppingCallback
 
 
 def run_training(model, tokenizer, train_dataset, reward_funcs, training_args,
-                 eval_dataset=None):
-    print("Initializing GRPOTrainer...")
-    trainer = GRPOTrainer(
+                 eval_dataset=None, trainer_cls=GRPOTrainer, **trainer_kwargs):
+    print(f"Initializing {trainer_cls.__name__}...")
+    trainer = trainer_cls(
         model=model,
         processing_class=tokenizer,
         reward_funcs=reward_funcs,
@@ -20,6 +20,7 @@ def run_training(model, tokenizer, train_dataset, reward_funcs, training_args,
         train_dataset=train_dataset,
         eval_dataset=eval_dataset,
         callbacks=[EarlyStoppingCallback(early_stopping_patience=5)],
+        **trainer_kwargs,
     )
     print("Starting training loop...")
     trainer.train()

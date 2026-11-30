@@ -8,6 +8,9 @@ Key production fixes applied:
   - max_completion_length=512: prevents mid-JSON truncation (was 128)
   - metric_for_best_model="eval_reward": matches what GRPOTrainer actually logs
   - Auto-detects bf16 vs fp16 so the config is portable across GPU generations
+  - per_device_train_batch_size == num_generations: TRL >= 0.14 requires the
+    global batch to be divisible by num_generations (batch 1 with 8 generations
+    raises at init). One micro-batch = one prompt's full group of 8.
 """
 
 import torch
@@ -34,12 +37,15 @@ def setup_grpo_config(max_steps: int = 300) -> GRPOConfig:
         optim="paged_adamw_8bit",   # bitsandbytes paged memory; avoids OOM in QLoRA
         # ── Training schedule ─────────────────────────────────────────────────
         max_steps=max_steps,
-        per_device_train_batch_size=1,
-        gradient_accumulation_steps=8,
+        per_device_train_batch_size=8,   # must be a multiple of num_generations
+        per_device_eval_batch_size=8,
+        gradient_accumulation_steps=4,
         # ── GRPO-specific ─────────────────────────────────────────────────────
         num_generations=8,           # min 8 for stable advantage estimates
         max_completion_length=512,   # headroom for multi-tool JSON arrays
         beta=0.04,                   # KL penalty coefficient
+        max_prompt_length=1024,
+        log_completions=True,        # W&B table of sampled completions: eyeball for reward hacking
         # ── Precision ─────────────────────────────────────────────────────────
         bf16=use_bf16,
         fp16=use_fp16,
