@@ -2,8 +2,15 @@ import json
 
 import pytest
 
-from process_reward import (StepLabel, aggregate, char_ends_to_token_ends, parse_tool_calls_with_spans,
-                            process_reward_func, process_token_advantages, verify_steps)
+from tau_rlvr.process_reward import (
+    StepLabel,
+    aggregate,
+    char_ends_to_token_ends,
+    parse_tool_calls_with_spans,
+    process_reward_func,
+    process_token_advantages,
+    verify_steps,
+)
 
 S = {"name": "get_order_status", "arguments": {"order_id": "ORD-1"}}
 R = {"name": "refund_order", "arguments": {"order_id": "ORD-1"}}

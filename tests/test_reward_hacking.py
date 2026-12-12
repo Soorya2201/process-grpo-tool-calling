@@ -1,5 +1,5 @@
-from process_reward import process_reward_func
-from reward_hacking import EXPLOITS, GOLD, audit, exact_match
+from tau_rlvr.process_reward import process_reward_func
+from tau_rlvr.reward_hacking import EXPLOITS, GOLD, audit, exact_match
 
 
 def test_no_exploit_passes_the_verifier():

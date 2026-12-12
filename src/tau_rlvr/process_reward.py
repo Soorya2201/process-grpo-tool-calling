@@ -2,8 +2,8 @@
 Process supervision for tool-call trajectories.
 
 Outcome rewards score the whole completion with one number, so the policy can
-satisfy the number without doing the task (see `reward_hacking.py`: the legacy
-outcome-style rewards give 8/8 exploits >= 83% of gold reward). Process
+satisfy the number without doing the task (see `reward_hacking.py`: 6 of 8 hand-built
+exploits score >= 75% of the gold reward under the outcome rewards). Process
 supervision scores every *step* instead, which removes the shortcuts and tells
 the optimiser *where* a completion went wrong.
 
@@ -225,8 +225,19 @@ def _args_verdict(pred: dict, ref: dict) -> Tuple[StepLabel, float, str]:
     return StepLabel.WRONG_ARGS, -0.5 + 0.5 * overlap, f"arg overlap {overlap:.2f}"
 
 
-def verify_steps(completion: str, reference: Sequence[dict]) -> StepVerdict:
+def load_reference(reference: Any) -> List[dict]:
+    """References may arrive as a list of calls or as a JSON string (how datasets store
+    them, since Arrow would otherwise pad differing argument keys with None)."""
+    if reference is None:
+        return []
+    if isinstance(reference, str):
+        reference = json.loads(reference)
+    return list(reference)
+
+
+def verify_steps(completion: str, reference: Any) -> StepVerdict:
     """Label every predicted tool call against the reference trajectory."""
+    reference = load_reference(reference)
     parsed = parse_tool_calls_with_spans(completion)
     verdict = StepVerdict()
     ref = [r for r in reference if isinstance(r, dict) and "name" in r]

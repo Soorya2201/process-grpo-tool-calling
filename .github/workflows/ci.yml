@@ -1,0 +1,28 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install (CPU torch)
+        run: |
+          pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[train,dev]"
+      - name: Lint
+        run: ruff check src scripts tests
+      - name: Tests (includes end-to-end trainer smoke tests on a tiny Qwen2)
+        run: pytest -q
+      - name: Reward-hacking audit reproduces
+        run: python scripts/audit_rewards.py
+      - name: Credit-assignment benchmark (quick)
+        run: python scripts/credit_assignment_bench.py --quick

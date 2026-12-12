@@ -10,8 +10,8 @@ group, so a cheap exploit that ranks near the top gets reinforced.
 
 Usage
 -----
-    python reward_hacking.py                  # audit legacy + process rewards
-    python reward_hacking.py --threshold 0.6
+    python scripts/audit_rewards.py                 # audit outcome + process rewards
+    python scripts/audit_rewards.py --threshold 0.6
 
 An exploit counts as *successful* when it fails the exact-match verifier but
 its reward is >= `threshold` of the gold completion's reward (after shifting
@@ -166,15 +166,19 @@ def main() -> None:
     parser.add_argument("--threshold", type=float, default=0.75)
     args = parser.parse_args()
 
-    from reward_func import (argument_fidelity_reward_func, correctness_reward_func,
-                             format_reward_func, trajectory_order_reward_func)
-    legacy = [format_reward_func, correctness_reward_func,
+    from tau_rlvr.rewards import (
+        argument_fidelity_reward_func,
+        correctness_reward_func,
+        format_reward_func,
+        trajectory_order_reward_func,
+    )
+    outcome = [format_reward_func, correctness_reward_func,
               argument_fidelity_reward_func, trajectory_order_reward_func]
     print(format_table("Outcome-style rewards (format + correctness + args + order)",
-                       audit(legacy, threshold=args.threshold)))
+                       audit(outcome, threshold=args.threshold)))
 
     try:
-        from process_reward import process_reward_func
+        from tau_rlvr.process_reward import process_reward_func
     except ImportError:
         return
     print()

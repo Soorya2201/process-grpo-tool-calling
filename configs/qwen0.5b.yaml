@@ -1,0 +1,32 @@
+# Qwen2.5-0.5B-Instruct + LoRA, unquantised. The configuration behind results/single_turn/.
+# Runs on one Apple M4 (MPS, 16 GB) or any small GPU.
+name: qwen0.5b
+model_id: Qwen/Qwen2.5-0.5B-Instruct
+algo: process_grpo          # outcome_grpo | process_scalar | process_grpo (or --algo)
+
+lora:
+  lora_r: 16
+  lora_alpha: 32
+  lora_dropout: 0.0
+
+data:
+  n_train: 2000
+  data_seed: 0
+
+train:
+  max_steps: 150
+  prompts_per_step: 2
+  num_generations: 8
+  max_completion_length: 192
+  max_prompt_length: 512
+  learning_rate: 5.0e-5
+  lr_scheduler_type: constant_with_warmup
+  warmup_ratio: 0.05
+  beta: 0.04
+  temperature: 1.0
+
+eval:
+  n_test: 200
+  batch_size: 25
+  pass_k: 4
+  pass_k_tasks: 100

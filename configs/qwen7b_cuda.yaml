@@ -1,0 +1,33 @@
+# Qwen2.5-7B-Instruct, 4-bit NF4 QLoRA on one 24 GB CUDA GPU (needs the `cuda` extra).
+# Not run for the results in this repo.
+name: qwen7b
+model_id: Qwen/Qwen2.5-7B-Instruct
+algo: process_grpo
+
+lora:
+  lora_r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  gradient_checkpointing: true
+
+data:
+  n_train: 2000
+  data_seed: 0
+
+train:
+  max_steps: 300
+  prompts_per_step: 1
+  num_generations: 8
+  gradient_accumulation_steps: 4
+  max_completion_length: 256
+  learning_rate: 1.0e-5
+  lr_scheduler_type: cosine
+  warmup_ratio: 0.1
+  beta: 0.04
+  report_to: wandb
+
+eval:
+  n_test: 200
+  batch_size: 16
+  pass_k: 4
+  pass_k_tasks: 100

@@ -7,22 +7,20 @@ Four orthogonal reward axes, each returning a list of floats in [-1.0, 1.0]:
   3. argument_fidelity_reward_func — correct argument values (field-level)
   4. trajectory_order_reward_func  — correct invocation order (LCS)
 
-GRPOTrainer averages these four signals internally per completion.
+TRL sums these four signals (weight 1.0 each) per completion.
 """
 
 from collections import Counter
 from typing import List, Optional
 
-from process_reward import parse_tool_calls_with_spans
+from tau_rlvr.process_reward import load_reference, parse_tool_calls_with_spans
 
 
 def _parse_tool_calls(completion) -> Optional[List[dict]]:
     """Parse a completion into a list of tool-call dicts (lenient: tolerates prose).
 
-    Delegates to process_reward.parse_tool_calls_with_spans, which uses
-    json.JSONDecoder.raw_decode from each candidate '[' / '{'. The previous
-    implementation called json.loads on every (start, end) substring, O(n^3) in
-    completion length, inside the reward loop on every GRPO generation.
+    Uses process_reward.parse_tool_calls_with_spans, which runs
+    json.JSONDecoder.raw_decode from each candidate '[' / '{' (linear per candidate).
     """
     if isinstance(completion, list) and completion and isinstance(completion[0], dict):
         completion = completion[0].get("content", "")  # TRL conversational format
@@ -66,6 +64,7 @@ def correctness_reward_func(completions, **kwargs) -> List[float]:
 
     rewards = []
     for completion, gt_tools in zip(completions, ground_truth_tools):
+        gt_tools = load_reference(gt_tools)
         parsed = _parse_tool_calls(completion)
         if parsed is None:
             rewards.append(-0.5)
@@ -89,17 +88,14 @@ def correctness_reward_func(completions, **kwargs) -> List[float]:
 # ---------------------------------------------------------------------------
 
 def argument_fidelity_reward_func(completions, **kwargs) -> List[float]:
-    """Rewards field-level argument accuracy (key + value must match exactly).
-
-    Replaces the previous SequenceMatcher approach, which was order-sensitive
-    and gave low similarity for semantically identical JSON with reordered keys.
-    """
+    """Field-level argument accuracy (key and value must match), scored per reference call."""
     ground_truth_tools = kwargs.get("ground_truth_tools")
     if ground_truth_tools is None:
         return [0.0] * len(completions)
 
     rewards = []
     for completion, gt_tools in zip(completions, ground_truth_tools):
+        gt_tools = load_reference(gt_tools)
         parsed = _parse_tool_calls(completion)
         if parsed is None:
             rewards.append(-0.5)
@@ -163,6 +159,7 @@ def trajectory_order_reward_func(completions, **kwargs) -> List[float]:
 
     rewards = []
     for completion, gt_tools in zip(completions, ground_truth_tools):
+        gt_tools = load_reference(gt_tools)
         parsed = _parse_tool_calls(completion)
         if parsed is None:
             rewards.append(0.0)

@@ -25,7 +25,7 @@ Recoverable vs irreversible mistakes
 
 `goal_reachable()` tells which side of that line the episode is on. The first
 step where it flips to False is the episode's *point of no return*, the ground
-truth that `experiments/credit_assignment_bench.py` uses to score how well each
+truth that `credit_bench.py` uses to score how well each
 estimator localises blame.
 """
 

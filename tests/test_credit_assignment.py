@@ -2,10 +2,17 @@ import random
 
 import pytest
 
-from credit_assignment import (Episode, Transition, compute_advantages, discounted_returns,
-                               gigpo_step_advantages, mc_value_fn, outcome_advantages)
-from experiments.credit_assignment_bench import rollout_from, run
-from retail_env import NoisyOraclePolicy, RetailEnv, make_task, run_episode
+from tau_rlvr.credit_assignment import (
+    Episode,
+    Transition,
+    compute_advantages,
+    discounted_returns,
+    gigpo_step_advantages,
+    mc_value_fn,
+    outcome_advantages,
+)
+from tau_rlvr.credit_bench import rollout_from, run
+from tau_rlvr.retail_env import NoisyOraclePolicy, RetailEnv, make_task, run_episode
 
 
 def ep(keys, outcome):

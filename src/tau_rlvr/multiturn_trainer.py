@@ -32,7 +32,6 @@ from __future__ import annotations
 
 import inspect
 import json
-import math
 import os
 import random
 import time
@@ -43,9 +42,9 @@ import torch
 import torch.nn.functional as F
 from transformers import GenerationConfig
 
-from credit_assignment import ESTIMATORS, Episode, Transition, compute_advantages
-from process_reward import parse_tool_calls_with_spans
-from retail_env import SYSTEM_PROMPT, RetailEnv, Task, make_task
+from tau_rlvr.credit_assignment import ESTIMATORS, Episode, Transition, compute_advantages
+from tau_rlvr.process_reward import parse_tool_calls_with_spans
+from tau_rlvr.retail_env import SYSTEM_PROMPT, RetailEnv, Task, make_task
 
 
 @dataclass

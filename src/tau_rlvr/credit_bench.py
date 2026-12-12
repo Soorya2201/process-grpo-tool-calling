@@ -19,23 +19,19 @@ Metrics (over failed episodes that have a point of no return)
 * blame@f   : share of the episode's negative advantage mass on the fatal step
 * chance    : 1 / T, the expected top1 of an estimator with no information
 
-Run:  python experiments/credit_assignment_bench.py [--quick] [--json out.json]
+Run:  python scripts/credit_assignment_bench.py [--quick] [--json out.json]
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import os
 import random
-import sys
 import time
 from typing import Dict, List
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-
-from credit_assignment import Episode, Transition, compute_advantages, mc_value_fn  # noqa: E402
-from retail_env import NoisyOraclePolicy, RetailEnv, make_task, run_episode  # noqa: E402
+from tau_rlvr.credit_assignment import Episode, Transition, compute_advantages, mc_value_fn
+from tau_rlvr.retail_env import NoisyOraclePolicy, RetailEnv, make_task, run_episode
 
 
 def rollout_from(policy, snapshot: RetailEnv, seed: int) -> float:
@@ -63,7 +59,7 @@ def run(n_intents_list: List[int], tasks: int, group: int, vine_k: int, seed: in
         rng = random.Random(seed + n)
         approx_T = 4 * n + 1
         policy = NoisyOraclePolicy(p_fatal=0.6 / approx_T, p_benign=0.15)
-        value_fn = mc_value_fn(lambda snap, s: rollout_from(policy, snap, s), k=vine_k, seed=seed)
+        value_fn = mc_value_fn(lambda snap, s, p=policy: rollout_from(p, snap, s), k=vine_k, seed=seed)
 
         acc = {name: {"top1": 0.0, "blame": 0.0} for name in ("outcome", "return_to_go", "gigpo", "vine")}
         n_failed, lens, succ, chance = 0, [], [], 0.0

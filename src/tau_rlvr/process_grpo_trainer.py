@@ -40,8 +40,12 @@ import trl
 from accelerate.utils import gather_object
 from trl import GRPOTrainer
 
-from process_reward import (char_ends_to_token_ends, process_token_advantages, step_char_ends,
-                            verify_steps)
+from tau_rlvr.process_reward import (
+    char_ends_to_token_ends,
+    process_token_advantages,
+    step_char_ends,
+    verify_steps,
+)
 
 SUPPORTED_TRL = ("0.15.",)
 

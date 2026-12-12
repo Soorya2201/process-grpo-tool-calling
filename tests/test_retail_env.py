@@ -1,6 +1,6 @@
 import random
 
-from retail_env import NoisyOraclePolicy, RetailEnv, make_task, oracle_action, run_episode
+from tau_rlvr.retail_env import NoisyOraclePolicy, RetailEnv, make_task, oracle_action, run_episode
 
 
 def test_oracle_solves_every_horizon():

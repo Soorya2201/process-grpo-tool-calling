@@ -5,7 +5,6 @@ can't be downloaded. Run: pytest tests/test_trainers_smoke.py -q
 """
 
 import json
-import random
 
 import pytest
 
@@ -43,7 +42,7 @@ def _lora(model):
 # --------------------------------------------------------------------------- process GRPO
 
 def test_step_token_ends_with_real_tokenizer(tok):
-    from process_reward import char_ends_to_token_ends, step_char_ends, verify_steps
+    from tau_rlvr.process_reward import char_ends_to_token_ends, step_char_ends, verify_steps
     text = "Sure: " + json.dumps(GT)
     ids = tok(text, add_special_tokens=False)["input_ids"]
     v = verify_steps(text, GT)
@@ -58,8 +57,8 @@ def test_process_grpo_trains_with_dense_advantages(tok, tmp_path):
     from datasets import Dataset
     from trl import GRPOConfig
 
-    from process_grpo_trainer import ProcessGRPOTrainer
-    from process_reward import process_reward_func
+    from tau_rlvr.process_grpo_trainer import ProcessGRPOTrainer
+    from tau_rlvr.process_reward import process_reward_func
 
     ds = Dataset.from_list([{"prompt": "Refund order ORD-1. Output JSON tool calls:",
                              "ground_truth_tools": GT}] * 8)
@@ -104,7 +103,7 @@ def test_process_grpo_trains_with_dense_advantages(tok, tmp_path):
 # --------------------------------------------------------------------------- multi-turn
 
 def _mt_trainer(tok, **over):
-    from multiturn_trainer import MultiTurnConfig, MultiTurnGRPOTrainer
+    from tau_rlvr.multiturn_trainer import MultiTurnConfig, MultiTurnGRPOTrainer
     cfg = MultiTurnConfig(num_iterations=1, tasks_per_iteration=1, group_size=3, max_intents=1,
                           max_new_tokens=12, micro_batch_size=2, learning_rate=1e-3, eval_every=0,
                           save_every=0, reveal_ids_upfront=True, **over)
@@ -112,7 +111,7 @@ def _mt_trainer(tok, **over):
 
 
 def test_left_padded_logps_match_unpadded(tok):
-    from multiturn_trainer import _Turn
+    from tau_rlvr.multiturn_trainer import _Turn
     tr = _mt_trainer(tok)
     tr.model.eval()
     turns = [_Turn(tok("short prompt")["input_ids"], tok(" a b")["input_ids"]),
@@ -127,7 +126,7 @@ def test_left_padded_logps_match_unpadded(tok):
 
 
 def test_update_changes_lora_and_respects_advantage_sign(tok):
-    from multiturn_trainer import _Turn
+    from tau_rlvr.multiturn_trainer import _Turn
     tr = _mt_trainer(tok, beta=0.04, ppo_epochs=2)
     p, c = tok("ctx")["input_ids"], tok(' {"name": "respond"}')["input_ids"]
     with torch.no_grad():
