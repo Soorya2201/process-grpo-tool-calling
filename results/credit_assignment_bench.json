@@ -5,7 +5,6 @@
     "success": 0.6302083333333334,
     "failed_eps": 71,
     "chance_top1": 0.5568029388451925,
-    "seconds": 0.1,
     "outcome_top1": 0.5568029388451925,
     "outcome_blame": 0.5568029388451925,
     "return_to_go_top1": 0.5568029388451925,
@@ -13,7 +12,7 @@
     "gigpo_top1": 0.7511737089201879,
     "gigpo_blame": 0.5674713183707105,
     "vine_top1": 1.0,
-    "vine_blame": 0.9273779037863545
+    "vine_blame": 0.9279434180842631
   },
   {
     "n_intents": 2,
@@ -21,15 +20,14 @@
     "success": 0.5729166666666666,
     "failed_eps": 82,
     "chance_top1": 0.3309734134429256,
-    "seconds": 0.3,
     "outcome_top1": 0.3309734134429256,
     "outcome_blame": 0.3309734134429256,
     "return_to_go_top1": 0.3309734134429256,
     "return_to_go_blame": 0.3309734134429256,
     "gigpo_top1": 0.49390243902439024,
     "gigpo_blame": 0.33698664359109987,
-    "vine_top1": 0.9329268292682927,
-    "vine_blame": 0.7694789289301485
+    "vine_top1": 1.0,
+    "vine_blame": 0.8180997694717207
   },
   {
     "n_intents": 4,
@@ -37,15 +35,14 @@
     "success": 0.5625,
     "failed_eps": 84,
     "chance_top1": 0.18948528546760848,
-    "seconds": 1.3,
     "outcome_top1": 0.18948528546760848,
     "outcome_blame": 0.18948528546760848,
     "return_to_go_top1": 0.18948528546760848,
     "return_to_go_blame": 0.18948528546760848,
     "gigpo_top1": 0.44047619047619047,
     "gigpo_blame": 0.193890680685177,
-    "vine_top1": 0.9325396825396827,
-    "vine_blame": 0.5732275207244799
+    "vine_top1": 0.9206349206349206,
+    "vine_blame": 0.6194791853170335
   },
   {
     "n_intents": 8,
@@ -53,15 +50,14 @@
     "success": 0.5,
     "failed_eps": 96,
     "chance_top1": 0.10793100401360883,
-    "seconds": 4.0,
     "outcome_top1": 0.10793100401360883,
     "outcome_blame": 0.10793100401360883,
     "return_to_go_top1": 0.10793100401360883,
     "return_to_go_blame": 0.10793100401360883,
     "gigpo_top1": 0.22395833333333334,
     "gigpo_blame": 0.1079673523336764,
-    "vine_top1": 0.9427083333333334,
-    "vine_blame": 0.4734715592766181
+    "vine_top1": 0.9036458333333334,
+    "vine_blame": 0.46858038284468534
   },
   {
     "n_intents": 16,
@@ -69,15 +65,14 @@
     "success": 0.578125,
     "failed_eps": 81,
     "chance_top1": 0.09090986802611935,
-    "seconds": 20.3,
     "outcome_top1": 0.09090986802611935,
     "outcome_blame": 0.09090986802611936,
     "return_to_go_top1": 0.09090986802611935,
     "return_to_go_blame": 0.09090986802611935,
     "gigpo_top1": 0.15432098765432098,
     "gigpo_blame": 0.08993502094259119,
-    "vine_top1": 0.890946502057613,
-    "vine_blame": 0.30353808654304604
+    "vine_top1": 0.8652263374485596,
+    "vine_blame": 0.2994416440342846
   },
   {
     "n_intents": 32,
@@ -85,14 +80,13 @@
     "success": 0.5104166666666666,
     "failed_eps": 94,
     "chance_top1": 0.031627701608784003,
-    "seconds": 125.7,
     "outcome_top1": 0.031627701608784003,
     "outcome_blame": 0.03162770160878401,
     "return_to_go_top1": 0.031627701608784003,
     "return_to_go_blame": 0.031627701608784,
     "gigpo_top1": 0.09574468085106383,
     "gigpo_blame": 0.03327855248685034,
-    "vine_top1": 0.8758865248226951,
-    "vine_blame": 0.2086731773063973
+    "vine_top1": 0.8014184397163121,
+    "vine_blame": 0.19261296496228666
   }
 ]
