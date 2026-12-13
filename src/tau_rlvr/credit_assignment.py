@@ -35,6 +35,7 @@ and reused by any trainer; `multiturn_trainer.py` maps them onto tokens.
 from __future__ import annotations
 
 import math
+import zlib
 from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Callable, Dict, Hashable, List, Optional, Sequence, Tuple
@@ -168,7 +169,9 @@ def mc_value_fn(rollout: Callable[[object, int], float], k: int = 8,
     def value(tr: Transition) -> float:
         if tr.snapshot is None:
             raise ValueError("vine credit assignment needs Transition.snapshot")
-        h = hash(tr.state_key) & 0xFFFFFFFF
+        # zlib.crc32, not hash(): str hashing is salted per process (PYTHONHASHSEED),
+        # which made the Monte-Carlo seeds, and so the results, differ between runs.
+        h = zlib.crc32(repr(tr.state_key).encode())
         return sum(rollout(tr.snapshot, seed * 1_000_003 + h + j) for j in range(k)) / k
     return value
 

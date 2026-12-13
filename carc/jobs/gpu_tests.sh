@@ -1,11 +1,12 @@
 #!/bin/bash
-# Full test suite on a GPU node (debug queue), plus a short training + BFCL pilot for timing.
+# Full test suite on a GPU node, plus a short training + BFCL pilot for timing.
 #SBATCH --job-name=tau-tests
-#SBATCH --partition=debug
+#SBATCH --partition=gpu
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=32G
-#SBATCH --gpus-per-task=a40:1
+#SBATCH --gpus-per-task=1
+#SBATCH --constraint=a40|a100|l40s
 #SBATCH --time=01:00:00
 #SBATCH --output=logs/gpu_tests_%j.log
 set -eo pipefail

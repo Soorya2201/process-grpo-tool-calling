@@ -64,3 +64,20 @@ def test_benchmark_vine_beats_outcome_on_long_horizon():
     row = run([8], tasks=6, group=8, vine_k=4, seed=0)[0]
     assert row["vine_top1"] > 3 * row["outcome_top1"]
     assert row["gigpo_top1"] >= row["outcome_top1"]
+
+
+def test_vine_values_are_identical_across_processes():
+    """Regression: seeds came from hash(state_key), which is salted per process."""
+    import os
+    import subprocess
+    import sys
+
+    code = ("import random; from tau_rlvr.credit_bench import rollout_from; "
+            "from tau_rlvr.credit_assignment import mc_value_fn, Transition; "
+            "from tau_rlvr.retail_env import NoisyOraclePolicy, RetailEnv, make_task; "
+            "env = RetailEnv(make_task(random.Random(0), n_intents=2)); p = NoisyOraclePolicy(0.2, 0.2); "
+            "v = mc_value_fn(lambda s, sd: rollout_from(p, s, sd), k=16); "
+            "print(v(Transition('state-a', 0.0, env.clone())), v(Transition(('t', 3), 0.0, env.clone())))")
+    outs = {subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True,
+                           env={**os.environ, "PYTHONHASHSEED": str(s)}).stdout for s in (1, 2, 3)}
+    assert len(outs) == 1

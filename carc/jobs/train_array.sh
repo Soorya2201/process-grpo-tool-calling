@@ -6,8 +6,9 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=48G
-#SBATCH --gpus-per-task=a40:1
-#SBATCH --time=08:00:00
+#SBATCH --gpus-per-task=1
+#SBATCH --constraint=a40|a100|l40s
+#SBATCH --time=07:00:00
 #SBATCH --output=logs/train_%A_%a.log
 set -eo pipefail
 SWEEP="${1:?usage: sbatch --array=1-N carc/jobs/train_array.sh <sweep file>}"
