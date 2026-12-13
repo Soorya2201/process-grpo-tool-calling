@@ -146,3 +146,25 @@ def test_multiturn_train_step_runs(tok, credit):
     assert 0.0 <= m["success"] <= 1.0 and m["turns"] >= 1
     ev = tr.evaluate(n_tasks=2)
     assert 0.0 <= ev["eval_success"] <= 1.0
+
+
+def test_process_grpo_with_gradient_checkpointing_and_accumulation(tok, tmp_path):
+    """Regression: reentrant checkpointing with frozen base weights + LoRA dropped the graph."""
+    from datasets import Dataset
+    from trl import GRPOConfig
+
+    from tau_rlvr.process_grpo_trainer import ProcessGRPOTrainer
+    from tau_rlvr.process_reward import unordered_process_reward_func
+
+    model = _lora(_model())
+    model.enable_input_require_grads()
+    ds = Dataset.from_list([{"prompt": "hi", "ground_truth_tools": json.dumps(GT)}] * 8)
+    args = GRPOConfig(output_dir=str(tmp_path), max_steps=2, per_device_train_batch_size=4, num_generations=4,
+                      gradient_accumulation_steps=2, max_completion_length=16, gradient_checkpointing=True,
+                      gradient_checkpointing_kwargs={"use_reentrant": False}, use_cpu=True, report_to="none",
+                      logging_steps=1, save_strategy="no")
+    trainer = ProcessGRPOTrainer(model=model, processing_class=tok, reward_funcs=[unordered_process_reward_func],
+                                 args=args, train_dataset=ds, process_coef=1.0, ordered=False, require_tags=True)
+    trainer.train()
+    logged = [h for h in trainer.state.log_history if "loss" in h]
+    assert logged and all("steps/correct" in h and "task_success" in h for h in logged)

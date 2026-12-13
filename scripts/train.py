@@ -89,12 +89,17 @@ def run_grpo(cfg, seed, model, tok, train_ds, out: Path, device: str):
         beta=t["beta"],
         max_grad_norm=t.get("max_grad_norm", 1.0),
         gradient_checkpointing=t.get("gradient_checkpointing", False),
+        # Non-reentrant checkpointing works with frozen base weights + LoRA; the reentrant
+        # default drops the graph ("element 0 of tensors does not require grad").
+        gradient_checkpointing_kwargs={"use_reentrant": False},
         logging_steps=1,
         save_strategy="no",
         report_to=t.get("report_to", "none"),
         bf16=device == "cuda",
         use_cpu=device == "cpu",
     )
+    if t.get("gradient_checkpointing"):
+        model.enable_input_require_grads()
     trainer = ProcessGRPOTrainer(model=model, processing_class=tok, reward_funcs=reward_funcs, args=args,
                                  train_dataset=train_ds, process_coef=process_coef, **verify_kwargs)
     t0 = time.time()
