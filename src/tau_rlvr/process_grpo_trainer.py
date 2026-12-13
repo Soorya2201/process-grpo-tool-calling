@@ -23,8 +23,9 @@ Other changes from TRL 0.15.2:
   (DAPO, Yu et al., 2025; Dr. GRPO, Liu et al., 2025).
 * On-policy sampling: disables the implicit top_k=50 that TRL 0.15.2 inherits
   from HF's GenerationConfig defaults.
-* Logs per-label step rates (`steps/hallucinated`, `steps/wrong_entity`, ...),
-  which show reward hacking during training long before eval does.
+* Logs per-label step rates (`steps/hallucinated`, `steps/wrong_entity`, ...) and the
+  exact-match rate of rollouts (`task_success`) for every arm, so reward hacking shows
+  up during training long before eval does.
 
 Pinned against trl==0.15.2. `_prepare_inputs` / `compute_loss` are internal
 APIs, and `_check_trl_version` fails loudly instead of silently training wrong.
@@ -41,6 +42,7 @@ from accelerate.utils import gather_object
 from trl import GRPOTrainer
 
 from tau_rlvr.process_reward import (
+    StepLabel,
     char_ends_to_token_ends,
     process_token_advantages,
     step_char_ends,
@@ -88,6 +90,7 @@ class ProcessGRPOTrainer(GRPOTrainer):
             text = tok.decode(ids_list, skip_special_tokens=True)
             verdict = verify_steps(text, ref or [], **self.verify_kwargs)
             label_counts.update(s.label.value for s in verdict.steps)
+            label_counts["_exact"] += int(verdict.exact)
             ends = char_ends_to_token_ends(step_char_ends(verdict, len(text)), ids_list, tok, n) if n else []
             scores.append(verdict.scores)
             token_ends.append(ends)
@@ -96,12 +99,17 @@ class ProcessGRPOTrainer(GRPOTrainer):
 
     def _prepare_inputs(self, inputs: List[Dict[str, Any]]) -> Dict[str, torch.Tensor]:
         out = super()._prepare_inputs(inputs)   # generation, ref logps, outcome advantages
-        if self.process_coef == 0.0:
-            return out
-
         completion_ids, completion_mask = out["completion_ids"], out["completion_mask"]
         refs = [x.get(self.reference_column) for x in inputs]
+        # Step labels are computed for every arm so all arms log the same diagnostics.
         scores, token_ends, lengths, counts = self._process_step_data(completion_ids, completion_mask, refs)
+        exact = counts.pop("_exact", 0)
+        total = max(sum(counts.values()), 1)
+        for label in StepLabel:
+            self._metrics[f"steps/{label.value}"].append(counts.get(label.value, 0) / total)
+        self._metrics["task_success"].append(exact / max(len(inputs), 1))
+        if self.process_coef == 0.0:
+            return out
 
         # Gather across ranks so group statistics match TRL's scalar normalisation.
         g_scores, g_ends, g_lens = gather_object(scores), gather_object(token_ends), gather_object(lengths)
@@ -122,10 +130,6 @@ class ProcessGRPOTrainer(GRPOTrainer):
                 proc[row, : len(adv)] = torch.tensor(adv, device=proc.device)
 
         out["advantages"] = out["advantages"].unsqueeze(1) + self.process_coef * proc  # (B, T)
-
-        total = max(sum(counts.values()), 1)
-        for label, c in counts.items():
-            self._metrics[f"steps/{label}"].append(c / total)
         self._metrics["process_adv_abs"].append(proc.abs().mean().item())
         return out
 
