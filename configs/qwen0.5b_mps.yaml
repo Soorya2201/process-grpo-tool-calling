@@ -1,5 +1,5 @@
-# Qwen2.5-0.5B-Instruct + LoRA, unquantised. The configuration behind results/single_turn/.
-# Runs on one Apple M4 (MPS, 16 GB) or any small GPU.
+# Qwen2.5-0.5B-Instruct + LoRA, unquantised. A laptop-sized config (Apple Silicon or any small GPU).
+
 name: qwen0.5b
 model_id: Qwen/Qwen2.5-0.5B-Instruct
 algo: process_grpo          # outcome_grpo | process_scalar | process_grpo (or --algo)

@@ -11,3 +11,5 @@ runs/
 qwen-taubench-*/
 # private notes, never published
 Document/
+runs_*/
+logs/

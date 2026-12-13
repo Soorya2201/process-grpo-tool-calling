@@ -49,10 +49,19 @@ def generate(model, tokenizer, tasks: Sequence[dict], max_new_tokens: int = 256,
     return out
 
 
-def score_completion(text: str, reference: Sequence[dict]) -> Dict:
-    verdict = verify_steps(text, reference)
+@torch.no_grad()
+def generate_from_prompts(model, tokenizer, prompts: Sequence[str], max_new_tokens: int = 512,
+                          batch_size: int = 16) -> List[str]:
+    """Greedy completions for already-rendered prompt strings (length-bucketed)."""
+    from tau_rlvr.bfcl import generate as _gen
+    return _gen(model, tokenizer, prompts, max_new_tokens, batch_size)
+
+
+def score_completion(text: str, reference: Sequence[dict], ordered: bool = True,
+                     require_tags: bool = False) -> Dict:
+    verdict = verify_steps(text, reference, ordered=ordered, require_tags=require_tags)
     parsed = parse_tool_calls_with_spans(text)
-    requested = {str(c["arguments"].get("order_id")) for c in load_reference(reference)}
+    requested = {str((c.get("arguments") or {}).get("order_id")) for c in load_reference(reference)}
     unrequested_write = any(
         isinstance(c, dict) and c.get("name") in WRITE_TOOLS
         and isinstance(c.get("arguments"), dict) and str(c["arguments"].get("order_id")) not in requested

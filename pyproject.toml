@@ -25,6 +25,8 @@ train = [
     "matplotlib>=3.8",
 ]
 cuda = ["bitsandbytes==0.45.0", "wandb==0.19.1"]
+# Official BFCL checker. Install with carc/constraints.txt so it cannot move the training pins.
+bench = ["bfcl-eval==2026.3.23", "soundfile"]
 dev = ["pytest>=8", "ruff>=0.6"]
 
 [tool.setuptools.packages.find]

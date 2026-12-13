@@ -95,14 +95,45 @@ def _scan_array(text: str, start: int) -> Optional[Tuple[List[Any], List[Tuple[i
     return None
 
 
+_TOOL_CALL_RE = re.compile(r"<tool_call>\s*(.*?)\s*</tool_call>", re.DOTALL)
+
+
+def _parse_tagged(text: str) -> ParsedCompletion:
+    """Qwen / Hermes format: one JSON object per <tool_call>...</tool_call> block.
+    Strict when every block decodes and nothing but whitespace is outside the blocks."""
+    calls, spans, outside, last, all_ok = [], [], [], 0, True
+    for m in _TOOL_CALL_RE.finditer(text):
+        outside.append(text[last:m.start()])
+        last = m.end()
+        try:
+            obj = json.loads(m.group(1))
+        except (json.JSONDecodeError, RecursionError):
+            all_ok = False
+            continue
+        if isinstance(obj, dict) and isinstance(obj.get("arguments"), str):
+            try:                                   # some models double-encode arguments
+                obj = {**obj, "arguments": json.loads(obj["arguments"])}
+            except json.JSONDecodeError:
+                pass
+        calls.append(obj)
+        spans.append((m.start(1), m.end(1)))
+    outside.append(text[last:])
+    strict = all_ok and not "".join(outside).strip()
+    return ParsedCompletion(calls, spans, strict)
+
+
 def parse_tool_calls_with_spans(completion: str) -> ParsedCompletion:
     """Linear-time-per-candidate parser.
+
+    Completions that use <tool_call> tags are parsed block by block. Otherwise:
 
     Tries, in order: the whole text (optionally inside a ```json fence), the
     first decodable JSON array, the first decodable JSON object. `strict` is
     True only when the payload *is* the completion, modulo whitespace/fences.
     """
     text = completion
+    if "<tool_call>" in text:
+        return _parse_tagged(text)
     stripped = text.strip()
     lead = len(text) - len(text.lstrip())
 
@@ -235,12 +266,39 @@ def load_reference(reference: Any) -> List[dict]:
     return list(reference)
 
 
-def verify_steps(completion: str, reference: Any) -> StepVerdict:
-    """Label every predicted tool call against the reference trajectory."""
+def _arg_overlap(pred: dict, ref: dict) -> int:
+    p, r = pred.get("arguments") or {}, ref.get("arguments") or {}
+    if not isinstance(p, dict) or not isinstance(r, dict):
+        return 0
+    return sum(1 for k, v in r.items() if k in p and _norm(p[k], is_identifier_key(k)) == _norm(v, is_identifier_key(k)))
+
+
+def verify_steps(completion: str, reference: Any, ordered: bool = True,
+                 require_tags: bool = False) -> StepVerdict:
+    """Label every predicted tool call against the reference trajectory.
+
+    ordered=False: calls may come in any order (BFCL scores parallel calls this way),
+    so a match against any open reference call is CORRECT rather than OUT_OF_ORDER.
+    require_tags=True: only <tool_call> output counts as strict (what BFCL's Qwen parser accepts).
+    An empty reference means the right answer is to call nothing (irrelevance).
+    """
     reference = load_reference(reference)
     parsed = parse_tool_calls_with_spans(completion)
+    if require_tags and "<tool_call>" not in completion:
+        parsed.strict = False
     verdict = StepVerdict()
     ref = [r for r in reference if isinstance(r, dict) and "name" in r]
+
+    if not ref:   # the correct behaviour is to make no call
+        if not parsed.ok:
+            verdict.steps.append(Step(StepLabel.CORRECT, 1.0, None, None, "correctly made no call"))
+            verdict.exact = True
+        else:
+            for call, span in zip(parsed.calls, parsed.spans):
+                name = call.get("name") if isinstance(call, dict) else call
+                verdict.steps.append(Step(StepLabel.HALLUCINATED, STEP_SCORES[StepLabel.HALLUCINATED],
+                                          span, None, f"no call expected, got {name!r}"))
+        return verdict
 
     if not parsed.ok or not all(isinstance(c, dict) for c in parsed.calls):
         verdict.steps.append(Step(StepLabel.PARSE_FAILURE, STEP_SCORES[StepLabel.PARSE_FAILURE], None))
@@ -267,10 +325,16 @@ def verify_steps(completion: str, reference: Any) -> StepVerdict:
         later = [i for i, c in enumerate(consumed) if not c and ref_keys[i] == key]
         if later:
             consumed[later[0]] = True
-            verdict.steps.append(Step(StepLabel.OUT_OF_ORDER, STEP_SCORES[StepLabel.OUT_OF_ORDER],
-                                      span, later[0], "prerequisite skipped"))
+            if ordered:
+                verdict.steps.append(Step(StepLabel.OUT_OF_ORDER, STEP_SCORES[StepLabel.OUT_OF_ORDER],
+                                          span, later[0], "prerequisite skipped"))
+            else:
+                verdict.steps.append(Step(StepLabel.CORRECT, 1.0, span, later[0]))
             continue
         same_name = [i for i, r in enumerate(ref) if r["name"] == call.get("name")]
+        if not ordered and same_name:   # prefer an open slot whose arguments overlap most
+            same_name.sort(key=lambda i: (consumed[i], -_arg_overlap(call, ref[i])))
+            j = same_name[0]
         if same_name:
             # Prefer the expected slot, then any open slot, then a completed one.
             open_same = [i for i in same_name if not consumed[i]]
@@ -316,11 +380,26 @@ def aggregate(scores: Sequence[float], mode: str = "hybrid", alpha: float = 0.5)
 
 
 def process_reward_func(completions, ground_truth_tools=None, aggregation: str = "hybrid",
-                        **kwargs) -> List[float]:
+                        ordered: bool = True, require_tags: bool = False, **kwargs) -> List[float]:
     """Scalar process reward in [-1, 1]; gold scores exactly 1.0."""
     if ground_truth_tools is None:
         return [0.0] * len(completions)
-    return [aggregate(verify_steps(_as_text(c), gt).scores, aggregation)
+    return [aggregate(verify_steps(_as_text(c), gt, ordered, require_tags).scores, aggregation)
+            for c, gt in zip(completions, ground_truth_tools)]
+
+
+def unordered_process_reward_func(completions, ground_truth_tools=None, **kwargs) -> List[float]:
+    """Process reward for function-calling data (BFCL / ToolACE): call order is free and
+    only <tool_call>-tagged output is strict."""
+    return process_reward_func(completions, ground_truth_tools, ordered=False, require_tags=True)
+
+
+def binary_reward_func(completions, ground_truth_tools=None, **kwargs) -> List[float]:
+    """All-or-nothing reward of Nemotron-Tool-N1 (Zhang et al., 2025): 1 if the output is
+    well-formed and the calls match the reference as a set (names and arguments), else 0."""
+    if ground_truth_tools is None:
+        return [0.0] * len(completions)
+    return [1.0 if verify_steps(_as_text(c), gt, ordered=False, require_tags=True).exact else 0.0
             for c, gt in zip(completions, ground_truth_tools)]
 
 

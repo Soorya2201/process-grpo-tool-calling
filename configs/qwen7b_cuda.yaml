@@ -1,6 +1,7 @@
 # Qwen2.5-7B-Instruct, 4-bit NF4 QLoRA on one 24 GB CUDA GPU (needs the `cuda` extra).
-# Not run for the results in this repo.
+
 name: qwen7b
+quantize: true
 model_id: Qwen/Qwen2.5-7B-Instruct
 algo: process_grpo
 

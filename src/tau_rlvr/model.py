@@ -1,8 +1,8 @@
 """Load a causal LM with LoRA adapters.
 
-On CUDA the base model is loaded in 4-bit NF4 (QLoRA). On Apple Silicon (MPS)
-and CPU, bitsandbytes is unavailable, so the base model is loaded unquantised
-in float32; this is what the 0.5B runs in `results/` used.
+On CUDA the base model is loaded in 4-bit NF4 (QLoRA) by default, or in bf16
+with `quantize=False`. On Apple Silicon (MPS) and CPU, where bitsandbytes is
+unavailable, it is loaded unquantised in float32.
 """
 
 from __future__ import annotations
@@ -55,10 +55,10 @@ def load_base_model(model_id: str, device: Optional[str] = None, quantize: Optio
 
 def load_model_and_tokenizer(model_id: str, lora_r: int = 16, lora_alpha: int = 32,
                              lora_dropout: float = 0.05, target_modules: Sequence[str] = LORA_TARGETS,
-                             gradient_checkpointing: bool = False,
-                             device: Optional[str] = None) -> Tuple[torch.nn.Module, object]:
+                             gradient_checkpointing: bool = False, device: Optional[str] = None,
+                             quantize: Optional[bool] = None) -> Tuple[torch.nn.Module, object]:
     tokenizer = load_tokenizer(model_id)
-    model = load_base_model(model_id, device=device)
+    model = load_base_model(model_id, device=device, quantize=quantize)
     if gradient_checkpointing:
         model.gradient_checkpointing_enable()
         model.enable_input_require_grads()

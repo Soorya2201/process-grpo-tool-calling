@@ -60,7 +60,8 @@ def _check_trl_version() -> None:
 
 class ProcessGRPOTrainer(GRPOTrainer):
     def __init__(self, *args, process_coef: float = 1.0, token_level_loss: bool = True,
-                 reference_column: str = "ground_truth_tools", **kwargs):
+                 reference_column: str = "ground_truth_tools", ordered: bool = True,
+                 require_tags: bool = False, **kwargs):
         _check_trl_version()
         super().__init__(*args, **kwargs)
         # TRL 0.15.2 builds GenerationConfig(do_sample=True, temperature=...) and so
@@ -73,6 +74,7 @@ class ProcessGRPOTrainer(GRPOTrainer):
         self.process_coef = process_coef
         self.token_level_loss = token_level_loss
         self.reference_column = reference_column
+        self.verify_kwargs = {"ordered": ordered, "require_tags": require_tags}
 
     # ------------------------------------------------------------------
     def _process_step_data(self, completion_ids: torch.Tensor, completion_mask: torch.Tensor,
@@ -84,7 +86,7 @@ class ProcessGRPOTrainer(GRPOTrainer):
             n = int(mask.sum().item())
             ids_list = ids[:n].tolist()
             text = tok.decode(ids_list, skip_special_tokens=True)
-            verdict = verify_steps(text, ref or [])
+            verdict = verify_steps(text, ref or [], **self.verify_kwargs)
             label_counts.update(s.label.value for s in verdict.steps)
             ends = char_ends_to_token_ends(step_char_ends(verdict, len(text)), ids_list, tok, n) if n else []
             scores.append(verdict.scores)

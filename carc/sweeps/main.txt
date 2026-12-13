@@ -1,0 +1,10 @@
+configs/qwen1.5b.yaml base 0
+configs/qwen1.5b.yaml outcome_grpo 0
+configs/qwen1.5b.yaml outcome_grpo 1
+configs/qwen1.5b.yaml outcome_grpo 2
+configs/qwen1.5b.yaml process_scalar 0
+configs/qwen1.5b.yaml process_scalar 1
+configs/qwen1.5b.yaml process_scalar 2
+configs/qwen1.5b.yaml process_grpo 0
+configs/qwen1.5b.yaml process_grpo 1
+configs/qwen1.5b.yaml process_grpo 2
