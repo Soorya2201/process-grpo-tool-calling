@@ -1,0 +1,1568 @@
+{
+ "arms": {
+  "base": {
+   "seeds": [
+    0
+   ],
+   "mean": {
+    "bfcl.acc/irrelevance": 0.675,
+    "bfcl.acc/live_irrelevance": 0.7398190045248869,
+    "bfcl.acc/live_multiple": 0.5593542260208927,
+    "bfcl.acc/live_parallel": 0.5,
+    "bfcl.acc/live_parallel_multiple": 0.625,
+    "bfcl.acc/live_relevance": 0.8125,
+    "bfcl.acc/live_simple": 0.6589147286821705,
+    "bfcl.acc/multiple": 0.83,
+    "bfcl.acc/parallel": 0.63,
+    "bfcl.acc/parallel_multiple": 0.695,
+    "bfcl.acc/simple_java": 0.38,
+    "bfcl.acc/simple_javascript": 0.38,
+    "bfcl.acc/simple_python": 0.845,
+    "bfcl.ast_mean": 0.6256652479644708,
+    "bfcl.live_ast": 0.5788304959289415,
+    "bfcl.n/irrelevance": 240.0,
+    "bfcl.n/live_irrelevance": 884.0,
+    "bfcl.n/live_multiple": 1053.0,
+    "bfcl.n/live_parallel": 16.0,
+    "bfcl.n/live_parallel_multiple": 24.0,
+    "bfcl.n/live_relevance": 16.0,
+    "bfcl.n/live_simple": 258.0,
+    "bfcl.n/multiple": 200.0,
+    "bfcl.n/parallel": 200.0,
+    "bfcl.n/parallel_multiple": 200.0,
+    "bfcl.n/simple_java": 100.0,
+    "bfcl.n/simple_javascript": 50.0,
+    "bfcl.n/simple_python": 400.0,
+    "bfcl.non_live_ast": 0.6725,
+    "eval_seconds": 2034.0187244415283,
+    "toolace_heldout.n": 500.0,
+    "toolace_heldout.parse_rate": 0.85,
+    "toolace_heldout.steps/correct": 0.436399217221135,
+    "toolace_heldout.steps/hallucinated": 0.09099804305283757,
+    "toolace_heldout.steps/missing": 0.15166340508806261,
+    "toolace_heldout.steps/not_strict": 0.036203522504892366,
+    "toolace_heldout.steps/out_of_order": 0.0,
+    "toolace_heldout.steps/parse_failure": 0.036203522504892366,
+    "toolace_heldout.steps/redundant": 0.0,
+    "toolace_heldout.steps/wrong_args": 0.22309197651663404,
+    "toolace_heldout.steps/wrong_entity": 0.025440313111545987,
+    "toolace_heldout.strict_rate": 0.764,
+    "toolace_heldout.task_success": 0.438,
+    "toolace_heldout.task_success@call": 0.4095022624434389,
+    "toolace_heldout.task_success@no_call": 0.6551724137931034,
+    "toolace_heldout.unrequested_write": 0.0,
+    "train_seconds": 0.0
+   },
+   "std": {
+    "bfcl.acc/irrelevance": 0.0,
+    "bfcl.acc/live_irrelevance": 0.0,
+    "bfcl.acc/live_multiple": 0.0,
+    "bfcl.acc/live_parallel": 0.0,
+    "bfcl.acc/live_parallel_multiple": 0.0,
+    "bfcl.acc/live_relevance": 0.0,
+    "bfcl.acc/live_simple": 0.0,
+    "bfcl.acc/multiple": 0.0,
+    "bfcl.acc/parallel": 0.0,
+    "bfcl.acc/parallel_multiple": 0.0,
+    "bfcl.acc/simple_java": 0.0,
+    "bfcl.acc/simple_javascript": 0.0,
+    "bfcl.acc/simple_python": 0.0,
+    "bfcl.ast_mean": 0.0,
+    "bfcl.live_ast": 0.0,
+    "bfcl.n/irrelevance": 0.0,
+    "bfcl.n/live_irrelevance": 0.0,
+    "bfcl.n/live_multiple": 0.0,
+    "bfcl.n/live_parallel": 0.0,
+    "bfcl.n/live_parallel_multiple": 0.0,
+    "bfcl.n/live_relevance": 0.0,
+    "bfcl.n/live_simple": 0.0,
+    "bfcl.n/multiple": 0.0,
+    "bfcl.n/parallel": 0.0,
+    "bfcl.n/parallel_multiple": 0.0,
+    "bfcl.n/simple_java": 0.0,
+    "bfcl.n/simple_javascript": 0.0,
+    "bfcl.n/simple_python": 0.0,
+    "bfcl.non_live_ast": 0.0,
+    "eval_seconds": 0.0,
+    "toolace_heldout.n": 0.0,
+    "toolace_heldout.parse_rate": 0.0,
+    "toolace_heldout.steps/correct": 0.0,
+    "toolace_heldout.steps/hallucinated": 0.0,
+    "toolace_heldout.steps/missing": 0.0,
+    "toolace_heldout.steps/not_strict": 0.0,
+    "toolace_heldout.steps/out_of_order": 0.0,
+    "toolace_heldout.steps/parse_failure": 0.0,
+    "toolace_heldout.steps/redundant": 0.0,
+    "toolace_heldout.steps/wrong_args": 0.0,
+    "toolace_heldout.steps/wrong_entity": 0.0,
+    "toolace_heldout.strict_rate": 0.0,
+    "toolace_heldout.task_success": 0.0,
+    "toolace_heldout.task_success@call": 0.0,
+    "toolace_heldout.task_success@no_call": 0.0,
+    "toolace_heldout.unrequested_write": 0.0,
+    "train_seconds": 0.0
+   },
+   "values": {
+    "bfcl.acc/irrelevance": [
+     0.675
+    ],
+    "bfcl.acc/live_irrelevance": [
+     0.7398190045248869
+    ],
+    "bfcl.acc/live_multiple": [
+     0.5593542260208927
+    ],
+    "bfcl.acc/live_parallel": [
+     0.5
+    ],
+    "bfcl.acc/live_parallel_multiple": [
+     0.625
+    ],
+    "bfcl.acc/live_relevance": [
+     0.8125
+    ],
+    "bfcl.acc/live_simple": [
+     0.6589147286821705
+    ],
+    "bfcl.acc/multiple": [
+     0.83
+    ],
+    "bfcl.acc/parallel": [
+     0.63
+    ],
+    "bfcl.acc/parallel_multiple": [
+     0.695
+    ],
+    "bfcl.acc/simple_java": [
+     0.38
+    ],
+    "bfcl.acc/simple_javascript": [
+     0.38
+    ],
+    "bfcl.acc/simple_python": [
+     0.845
+    ],
+    "bfcl.ast_mean": [
+     0.6256652479644708
+    ],
+    "bfcl.live_ast": [
+     0.5788304959289415
+    ],
+    "bfcl.n/irrelevance": [
+     240.0
+    ],
+    "bfcl.n/live_irrelevance": [
+     884.0
+    ],
+    "bfcl.n/live_multiple": [
+     1053.0
+    ],
+    "bfcl.n/live_parallel": [
+     16.0
+    ],
+    "bfcl.n/live_parallel_multiple": [
+     24.0
+    ],
+    "bfcl.n/live_relevance": [
+     16.0
+    ],
+    "bfcl.n/live_simple": [
+     258.0
+    ],
+    "bfcl.n/multiple": [
+     200.0
+    ],
+    "bfcl.n/parallel": [
+     200.0
+    ],
+    "bfcl.n/parallel_multiple": [
+     200.0
+    ],
+    "bfcl.n/simple_java": [
+     100.0
+    ],
+    "bfcl.n/simple_javascript": [
+     50.0
+    ],
+    "bfcl.n/simple_python": [
+     400.0
+    ],
+    "bfcl.non_live_ast": [
+     0.6725
+    ],
+    "eval_seconds": [
+     2034.0187244415283
+    ],
+    "toolace_heldout.n": [
+     500.0
+    ],
+    "toolace_heldout.parse_rate": [
+     0.85
+    ],
+    "toolace_heldout.steps/correct": [
+     0.436399217221135
+    ],
+    "toolace_heldout.steps/hallucinated": [
+     0.09099804305283757
+    ],
+    "toolace_heldout.steps/missing": [
+     0.15166340508806261
+    ],
+    "toolace_heldout.steps/not_strict": [
+     0.036203522504892366
+    ],
+    "toolace_heldout.steps/out_of_order": [
+     0.0
+    ],
+    "toolace_heldout.steps/parse_failure": [
+     0.036203522504892366
+    ],
+    "toolace_heldout.steps/redundant": [
+     0.0
+    ],
+    "toolace_heldout.steps/wrong_args": [
+     0.22309197651663404
+    ],
+    "toolace_heldout.steps/wrong_entity": [
+     0.025440313111545987
+    ],
+    "toolace_heldout.strict_rate": [
+     0.764
+    ],
+    "toolace_heldout.task_success": [
+     0.438
+    ],
+    "toolace_heldout.task_success@call": [
+     0.4095022624434389
+    ],
+    "toolace_heldout.task_success@no_call": [
+     0.6551724137931034
+    ],
+    "toolace_heldout.unrequested_write": [
+     0.0
+    ],
+    "train_seconds": [
+     0.0
+    ]
+   }
+  },
+  "binary_grpo": {
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "mean": {
+    "bfcl.acc/irrelevance": 0.8597222222222222,
+    "bfcl.acc/live_irrelevance": 0.8408748114630468,
+    "bfcl.acc/live_multiple": 0.529281418170307,
+    "bfcl.acc/live_parallel": 0.3958333333333333,
+    "bfcl.acc/live_parallel_multiple": 0.3611111111111111,
+    "bfcl.acc/live_relevance": 0.7291666666666666,
+    "bfcl.acc/live_simple": 0.6046511627906976,
+    "bfcl.acc/multiple": 0.8166666666666667,
+    "bfcl.acc/parallel": 0.6133333333333333,
+    "bfcl.acc/parallel_multiple": 0.65,
+    "bfcl.acc/simple_java": 0.4266666666666667,
+    "bfcl.acc/simple_javascript": 0.44666666666666666,
+    "bfcl.acc/simple_python": 0.8008333333333333,
+    "bfcl.ast_mean": 0.5993103616662554,
+    "bfcl.live_ast": 0.539106834443622,
+    "bfcl.n/irrelevance": 240.0,
+    "bfcl.n/live_irrelevance": 884.0,
+    "bfcl.n/live_multiple": 1053.0,
+    "bfcl.n/live_parallel": 16.0,
+    "bfcl.n/live_parallel_multiple": 24.0,
+    "bfcl.n/live_relevance": 16.0,
+    "bfcl.n/live_simple": 258.0,
+    "bfcl.n/multiple": 200.0,
+    "bfcl.n/parallel": 200.0,
+    "bfcl.n/parallel_multiple": 200.0,
+    "bfcl.n/simple_java": 100.0,
+    "bfcl.n/simple_javascript": 50.0,
+    "bfcl.n/simple_python": 400.0,
+    "bfcl.non_live_ast": 0.6595138888888888,
+    "eval_seconds": 1816.5471653143566,
+    "toolace_heldout.n": 500.0,
+    "toolace_heldout.parse_rate": 0.8126666666666666,
+    "toolace_heldout.steps/correct": 0.5552952789410239,
+    "toolace_heldout.steps/hallucinated": 0.07606176374879431,
+    "toolace_heldout.steps/missing": 0.06879073232042367,
+    "toolace_heldout.steps/not_strict": 0.004092458807758482,
+    "toolace_heldout.steps/out_of_order": 0.0,
+    "toolace_heldout.steps/parse_failure": 0.04889255275080477,
+    "toolace_heldout.steps/redundant": 0.000668002672010688,
+    "toolace_heldout.steps/wrong_args": 0.21410149376614943,
+    "toolace_heldout.steps/wrong_entity": 0.032097716993034736,
+    "toolace_heldout.strict_rate": 0.804,
+    "toolace_heldout.task_success": 0.5193333333333333,
+    "toolace_heldout.task_success@call": 0.4773755656108597,
+    "toolace_heldout.task_success@no_call": 0.8390804597701149,
+    "toolace_heldout.unrequested_write": 0.0,
+    "train_seconds": 11414.25365805626
+   },
+   "std": {
+    "bfcl.acc/irrelevance": 0.04455281925651512,
+    "bfcl.acc/live_irrelevance": 0.08151340173330367,
+    "bfcl.acc/live_multiple": 0.09578156312162227,
+    "bfcl.acc/live_parallel": 0.21949278651776538,
+    "bfcl.acc/live_parallel_multiple": 0.08673608331108885,
+    "bfcl.acc/live_relevance": 0.15728821740147395,
+    "bfcl.acc/live_simple": 0.148960301167253,
+    "bfcl.acc/multiple": 0.05773502691896256,
+    "bfcl.acc/parallel": 0.1171893055416463,
+    "bfcl.acc/parallel_multiple": 0.07858116822750852,
+    "bfcl.acc/simple_java": 0.13012814197295428,
+    "bfcl.acc/simple_javascript": 0.21007935008784975,
+    "bfcl.acc/simple_python": 0.08530582238823638,
+    "bfcl.ast_mean": 0.10112899015723699,
+    "bfcl.live_ast": 0.10665023387725538,
+    "bfcl.n/irrelevance": 0.0,
+    "bfcl.n/live_irrelevance": 0.0,
+    "bfcl.n/live_multiple": 0.0,
+    "bfcl.n/live_parallel": 0.0,
+    "bfcl.n/live_parallel_multiple": 0.0,
+    "bfcl.n/live_relevance": 0.0,
+    "bfcl.n/live_simple": 0.0,
+    "bfcl.n/multiple": 0.0,
+    "bfcl.n/parallel": 0.0,
+    "bfcl.n/parallel_multiple": 0.0,
+    "bfcl.n/simple_java": 0.0,
+    "bfcl.n/simple_javascript": 0.0,
+    "bfcl.n/simple_python": 0.0,
+    "bfcl.non_live_ast": 0.09563301830338106,
+    "eval_seconds": 136.39658519894772,
+    "toolace_heldout.n": 0.0,
+    "toolace_heldout.parse_rate": 0.09449514978734802,
+    "toolace_heldout.steps/correct": 0.014913260179985144,
+    "toolace_heldout.steps/hallucinated": 0.013180494388991892,
+    "toolace_heldout.steps/missing": 0.009742688257374059,
+    "toolace_heldout.steps/not_strict": 0.0052560495286083295,
+    "toolace_heldout.steps/out_of_order": 0.0,
+    "toolace_heldout.steps/parse_failure": 0.04597558230406071,
+    "toolace_heldout.steps/redundant": 0.00115701456751428,
+    "toolace_heldout.steps/wrong_args": 0.014111781852985061,
+    "toolace_heldout.steps/wrong_entity": 0.007752238220958229,
+    "toolace_heldout.strict_rate": 0.0951419991381304,
+    "toolace_heldout.task_success": 0.035232560697930196,
+    "toolace_heldout.task_success@call": 0.05114323328261226,
+    "toolace_heldout.task_success@no_call": 0.1393604098043924,
+    "toolace_heldout.unrequested_write": 0.0,
+    "train_seconds": 836.2913371057898
+   },
+   "values": {
+    "bfcl.acc/irrelevance": [
+     0.9083333333333333,
+     0.8208333333333333,
+     0.85
+    ],
+    "bfcl.acc/live_irrelevance": [
+     0.9276018099547512,
+     0.7658371040723982,
+     0.829185520361991
+    ],
+    "bfcl.acc/live_multiple": [
+     0.41975308641975306,
+     0.597340930674264,
+     0.5707502374169041
+    ],
+    "bfcl.acc/live_parallel": [
+     0.1875,
+     0.625,
+     0.375
+    ],
+    "bfcl.acc/live_parallel_multiple": [
+     0.2916666666666667,
+     0.4583333333333333,
+     0.3333333333333333
+    ],
+    "bfcl.acc/live_relevance": [
+     0.5625,
+     0.875,
+     0.75
+    ],
+    "bfcl.acc/live_simple": [
+     0.43410852713178294,
+     0.7093023255813954,
+     0.6705426356589147
+    ],
+    "bfcl.acc/multiple": [
+     0.75,
+     0.85,
+     0.85
+    ],
+    "bfcl.acc/parallel": [
+     0.48,
+     0.7,
+     0.66
+    ],
+    "bfcl.acc/parallel_multiple": [
+     0.56,
+     0.685,
+     0.705
+    ],
+    "bfcl.acc/simple_java": [
+     0.3,
+     0.56,
+     0.42
+    ],
+    "bfcl.acc/simple_javascript": [
+     0.24,
+     0.66,
+     0.44
+    ],
+    "bfcl.acc/simple_python": [
+     0.7025,
+     0.855,
+     0.845
+    ],
+    "bfcl.ast_mean": [
+     0.48425510424377005,
+     0.6741234887737478,
+     0.6395524919812484
+    ],
+    "bfcl.live_ast": [
+     0.41746854182087345,
+     0.616580310880829,
+     0.5832716506291635
+    ],
+    "bfcl.n/irrelevance": [
+     240.0,
+     240.0,
+     240.0
+    ],
+    "bfcl.n/live_irrelevance": [
+     884.0,
+     884.0,
+     884.0
+    ],
+    "bfcl.n/live_multiple": [
+     1053.0,
+     1053.0,
+     1053.0
+    ],
+    "bfcl.n/live_parallel": [
+     16.0,
+     16.0,
+     16.0
+    ],
+    "bfcl.n/live_parallel_multiple": [
+     24.0,
+     24.0,
+     24.0
+    ],
+    "bfcl.n/live_relevance": [
+     16.0,
+     16.0,
+     16.0
+    ],
+    "bfcl.n/live_simple": [
+     258.0,
+     258.0,
+     258.0
+    ],
+    "bfcl.n/multiple": [
+     200.0,
+     200.0,
+     200.0
+    ],
+    "bfcl.n/parallel": [
+     200.0,
+     200.0,
+     200.0
+    ],
+    "bfcl.n/parallel_multiple": [
+     200.0,
+     200.0,
+     200.0
+    ],
+    "bfcl.n/simple_java": [
+     100.0,
+     100.0,
+     100.0
+    ],
+    "bfcl.n/simple_javascript": [
+     50.0,
+     50.0,
+     50.0
+    ],
+    "bfcl.n/simple_python": [
+     400.0,
+     400.0,
+     400.0
+    ],
+    "bfcl.non_live_ast": [
+     0.5510416666666667,
+     0.7316666666666667,
+     0.6958333333333333
+    ],
+    "eval_seconds": [
+     1913.9448623657227,
+     1660.6601881980896,
+     1875.0364453792572
+    ],
+    "toolace_heldout.n": [
+     500.0,
+     500.0,
+     500.0
+    ],
+    "toolace_heldout.parse_rate": [
+     0.71,
+     0.896,
+     0.832
+    ],
+    "toolace_heldout.steps/correct": [
+     0.5395033860045146,
+     0.5572441742654508,
+     0.5691382765531062
+    ],
+    "toolace_heldout.steps/hallucinated": [
+     0.060948081264108354,
+     0.08206686930091185,
+     0.08517034068136273
+    ],
+    "toolace_heldout.steps/missing": [
+     0.06320541760722348,
+     0.0800405268490375,
+     0.06312625250501001
+    ],
+    "toolace_heldout.steps/not_strict": [
+     0.002257336343115124,
+     0.0,
+     0.01002004008016032
+    ],
+    "toolace_heldout.steps/out_of_order": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "toolace_heldout.steps/parse_failure": [
+     0.10045146726862303,
+     0.0121580547112462,
+     0.03406813627254509
+    ],
+    "toolace_heldout.steps/redundant": [
+     0.0,
+     0.0,
+     0.002004008016032064
+    ],
+    "toolace_heldout.steps/wrong_args": [
+     0.20090293453724606,
+     0.22897669706180346,
+     0.2124248496993988
+    ],
+    "toolace_heldout.steps/wrong_entity": [
+     0.0327313769751693,
+     0.03951367781155015,
+     0.02404809619238477
+    ],
+    "toolace_heldout.strict_rate": [
+     0.706,
+     0.896,
+     0.81
+    ],
+    "toolace_heldout.task_success": [
+     0.482,
+     0.524,
+     0.552
+    ],
+    "toolace_heldout.task_success@call": [
+     0.41855203619909503,
+     0.502262443438914,
+     0.5113122171945701
+    ],
+    "toolace_heldout.task_success@no_call": [
+     0.9655172413793104,
+     0.6896551724137931,
+     0.8620689655172413
+    ],
+    "toolace_heldout.unrequested_write": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "train_seconds": [
+     12368.98187994957,
+     11062.403360128403,
+     10811.375734090805
+    ]
+   }
+  },
+  "process_grpo": {
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "mean": {
+    "bfcl.acc/irrelevance": 0.8402777777777778,
+    "bfcl.acc/live_irrelevance": 0.7816742081447964,
+    "bfcl.acc/live_multiple": 0.577397910731244,
+    "bfcl.acc/live_parallel": 0.5416666666666666,
+    "bfcl.acc/live_parallel_multiple": 0.4444444444444444,
+    "bfcl.acc/live_relevance": 0.7916666666666666,
+    "bfcl.acc/live_simple": 0.6912144702842378,
+    "bfcl.acc/multiple": 0.8616666666666667,
+    "bfcl.acc/parallel": 0.6783333333333333,
+    "bfcl.acc/parallel_multiple": 0.6766666666666666,
+    "bfcl.acc/simple_java": 0.5,
+    "bfcl.acc/simple_javascript": 0.5,
+    "bfcl.acc/simple_python": 0.8341666666666666,
+    "bfcl.ast_mean": 0.6516811364010198,
+    "bfcl.live_ast": 0.5963483839131507,
+    "bfcl.n/irrelevance": 240.0,
+    "bfcl.n/live_irrelevance": 884.0,
+    "bfcl.n/live_multiple": 1053.0,
+    "bfcl.n/live_parallel": 16.0,
+    "bfcl.n/live_parallel_multiple": 24.0,
+    "bfcl.n/live_relevance": 16.0,
+    "bfcl.n/live_simple": 258.0,
+    "bfcl.n/multiple": 200.0,
+    "bfcl.n/parallel": 200.0,
+    "bfcl.n/parallel_multiple": 200.0,
+    "bfcl.n/simple_java": 100.0,
+    "bfcl.n/simple_javascript": 50.0,
+    "bfcl.n/simple_python": 400.0,
+    "bfcl.non_live_ast": 0.7070138888888888,
+    "eval_seconds": 1412.4835421244304,
+    "toolace_heldout.n": 500.0,
+    "toolace_heldout.parse_rate": 0.872,
+    "toolace_heldout.steps/correct": 0.5903857959498036,
+    "toolace_heldout.steps/hallucinated": 0.06917738217691595,
+    "toolace_heldout.steps/missing": 0.07375897454149362,
+    "toolace_heldout.steps/not_strict": 0.0027944434017606544,
+    "toolace_heldout.steps/out_of_order": 0.0,
+    "toolace_heldout.steps/parse_failure": 0.02266269975223917,
+    "toolace_heldout.steps/redundant": 0.0010087873558047532,
+    "toolace_heldout.steps/wrong_args": 0.2137463716998966,
+    "toolace_heldout.steps/wrong_entity": 0.026465545122085744,
+    "toolace_heldout.strict_rate": 0.866,
+    "toolace_heldout.task_success": 0.55,
+    "toolace_heldout.task_success@call": 0.5256410256410257,
+    "toolace_heldout.task_success@no_call": 0.735632183908046,
+    "toolace_heldout.unrequested_write": 0.0,
+    "train_seconds": 10016.448615312576
+   },
+   "std": {
+    "bfcl.acc/irrelevance": 0.053087541260045536,
+    "bfcl.acc/live_irrelevance": 0.09419076736726748,
+    "bfcl.acc/live_multiple": 0.05043977863205888,
+    "bfcl.acc/live_parallel": 0.15728821740147395,
+    "bfcl.acc/live_parallel_multiple": 0.10485881160098262,
+    "bfcl.acc/live_relevance": 0.03608439182435161,
+    "bfcl.acc/live_simple": 0.09606879299752609,
+    "bfcl.acc/multiple": 0.022546248764114492,
+    "bfcl.acc/parallel": 0.1049206049035809,
+    "bfcl.acc/parallel_multiple": 0.06291528696058958,
+    "bfcl.acc/simple_java": 0.13076696830622023,
+    "bfcl.acc/simple_javascript": 0.14422205101855956,
+    "bfcl.acc/simple_python": 0.06145798022497428,
+    "bfcl.ast_mean": 0.06671354133032184,
+    "bfcl.live_ast": 0.06070179842953579,
+    "bfcl.n/irrelevance": 0.0,
+    "bfcl.n/live_irrelevance": 0.0,
+    "bfcl.n/live_multiple": 0.0,
+    "bfcl.n/live_parallel": 0.0,
+    "bfcl.n/live_parallel_multiple": 0.0,
+    "bfcl.n/live_relevance": 0.0,
+    "bfcl.n/live_simple": 0.0,
+    "bfcl.n/multiple": 0.0,
+    "bfcl.n/parallel": 0.0,
+    "bfcl.n/parallel_multiple": 0.0,
+    "bfcl.n/simple_java": 0.0,
+    "bfcl.n/simple_javascript": 0.0,
+    "bfcl.n/simple_python": 0.0,
+    "bfcl.non_live_ast": 0.07354796164433812,
+    "eval_seconds": 250.16104658399018,
+    "toolace_heldout.n": 0.0,
+    "toolace_heldout.parse_rate": 0.061024585209569424,
+    "toolace_heldout.steps/correct": 0.0026044399739685057,
+    "toolace_heldout.steps/hallucinated": 0.017272470813855866,
+    "toolace_heldout.steps/missing": 0.028228121196047926,
+    "toolace_heldout.steps/not_strict": 0.0016754178765971573,
+    "toolace_heldout.steps/out_of_order": 0.0,
+    "toolace_heldout.steps/parse_failure": 0.02379816848349383,
+    "toolace_heldout.steps/redundant": 0.0010040500749241906,
+    "toolace_heldout.steps/wrong_args": 0.020339309793753434,
+    "toolace_heldout.steps/wrong_entity": 0.016600894908525628,
+    "toolace_heldout.strict_rate": 0.06352952069707436,
+    "toolace_heldout.task_success": 0.013856406460551031,
+    "toolace_heldout.task_success@call": 0.035146848258615526,
+    "toolace_heldout.task_success@no_call": 0.15549137078699637,
+    "toolace_heldout.unrequested_write": 0.0,
+    "train_seconds": 2245.96316745722
+   },
+   "values": {
+    "bfcl.acc/irrelevance": [
+     0.875,
+     0.8666666666666667,
+     0.7791666666666667
+    ],
+    "bfcl.acc/live_irrelevance": [
+     0.8676470588235294,
+     0.7963800904977375,
+     0.6809954751131222
+    ],
+    "bfcl.acc/live_multiple": [
+     0.5194681861348528,
+     0.6115859449192782,
+     0.6011396011396012
+    ],
+    "bfcl.acc/live_parallel": [
+     0.375,
+     0.6875,
+     0.5625
+    ],
+    "bfcl.acc/live_parallel_multiple": [
+     0.3333333333333333,
+     0.4583333333333333,
+     0.5416666666666666
+    ],
+    "bfcl.acc/live_relevance": [
+     0.75,
+     0.8125,
+     0.8125
+    ],
+    "bfcl.acc/live_simple": [
+     0.5813953488372093,
+     0.7325581395348837,
+     0.7596899224806202
+    ],
+    "bfcl.acc/multiple": [
+     0.84,
+     0.885,
+     0.86
+    ],
+    "bfcl.acc/parallel": [
+     0.56,
+     0.715,
+     0.76
+    ],
+    "bfcl.acc/parallel_multiple": [
+     0.61,
+     0.685,
+     0.735
+    ],
+    "bfcl.acc/simple_java": [
+     0.35,
+     0.56,
+     0.59
+    ],
+    "bfcl.acc/simple_javascript": [
+     0.34,
+     0.54,
+     0.62
+    ],
+    "bfcl.acc/simple_python": [
+     0.765,
+     0.855,
+     0.8825
+    ],
+    "bfcl.ast_mean": [
+     0.5750134159881569,
+     0.6835156057241549,
+     0.6965143874907476
+    ],
+    "bfcl.live_ast": [
+     0.5262768319763138,
+     0.6328645447816432,
+     0.6299037749814952
+    ],
+    "bfcl.n/irrelevance": [
+     240.0,
+     240.0,
+     240.0
+    ],
+    "bfcl.n/live_irrelevance": [
+     884.0,
+     884.0,
+     884.0
+    ],
+    "bfcl.n/live_multiple": [
+     1053.0,
+     1053.0,
+     1053.0
+    ],
+    "bfcl.n/live_parallel": [
+     16.0,
+     16.0,
+     16.0
+    ],
+    "bfcl.n/live_parallel_multiple": [
+     24.0,
+     24.0,
+     24.0
+    ],
+    "bfcl.n/live_relevance": [
+     16.0,
+     16.0,
+     16.0
+    ],
+    "bfcl.n/live_simple": [
+     258.0,
+     258.0,
+     258.0
+    ],
+    "bfcl.n/multiple": [
+     200.0,
+     200.0,
+     200.0
+    ],
+    "bfcl.n/parallel": [
+     200.0,
+     200.0,
+     200.0
+    ],
+    "bfcl.n/parallel_multiple": [
+     200.0,
+     200.0,
+     200.0
+    ],
+    "bfcl.n/simple_java": [
+     100.0,
+     100.0,
+     100.0
+    ],
+    "bfcl.n/simple_javascript": [
+     50.0,
+     50.0,
+     50.0
+    ],
+    "bfcl.n/simple_python": [
+     400.0,
+     400.0,
+     400.0
+    ],
+    "bfcl.non_live_ast": [
+     0.62375,
+     0.7341666666666666,
+     0.7631249999999999
+    ],
+    "eval_seconds": [
+     1406.7766258716583,
+     1165.2247803211212,
+     1665.4492201805115
+    ],
+    "toolace_heldout.n": [
+     500.0,
+     500.0,
+     500.0
+    ],
+    "toolace_heldout.parse_rate": [
+     0.804,
+     0.89,
+     0.922
+    ],
+    "toolace_heldout.steps/correct": [
+     0.5891891891891892,
+     0.5885947046843177,
+     0.5933734939759037
+    ],
+    "toolace_heldout.steps/hallucinated": [
+     0.05297297297297297,
+     0.06720977596741344,
+     0.08734939759036145
+    ],
+    "toolace_heldout.steps/missing": [
+     0.10594594594594595,
+     0.062118126272912425,
+     0.05321285140562249
+    ],
+    "toolace_heldout.steps/not_strict": [
+     0.004324324324324324,
+     0.003054989816700611,
+     0.001004016064257028
+    ],
+    "toolace_heldout.steps/out_of_order": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "toolace_heldout.steps/parse_failure": [
+     0.04972972972972973,
+     0.013238289205702648,
+     0.0050200803212851405
+    ],
+    "toolace_heldout.steps/redundant": [
+     0.0,
+     0.0010183299389002036,
+     0.002008032128514056
+    ],
+    "toolace_heldout.steps/wrong_args": [
+     0.19027027027027027,
+     0.22606924643584522,
+     0.2248995983935743
+    ],
+    "toolace_heldout.steps/wrong_entity": [
+     0.0075675675675675675,
+     0.038696537678207736,
+     0.03313253012048193
+    ],
+    "toolace_heldout.strict_rate": [
+     0.796,
+     0.882,
+     0.92
+    ],
+    "toolace_heldout.task_success": [
+     0.534,
+     0.558,
+     0.558
+    ],
+    "toolace_heldout.task_success@call": [
+     0.48642533936651583,
+     0.5361990950226244,
+     0.5542986425339367
+    ],
+    "toolace_heldout.task_success@no_call": [
+     0.896551724137931,
+     0.7241379310344828,
+     0.5862068965517241
+    ],
+    "toolace_heldout.unrequested_write": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "train_seconds": [
+     10641.356867074966,
+     7524.208305597305,
+     11883.780673265457
+    ]
+   }
+  },
+  "process_scalar": {
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "mean": {
+    "bfcl.acc/irrelevance": 0.8319444444444445,
+    "bfcl.acc/live_irrelevance": 0.801659125188537,
+    "bfcl.acc/live_multiple": 0.5498575498575499,
+    "bfcl.acc/live_parallel": 0.5208333333333334,
+    "bfcl.acc/live_parallel_multiple": 0.4861111111111111,
+    "bfcl.acc/live_relevance": 0.8333333333333334,
+    "bfcl.acc/live_simple": 0.6395348837209303,
+    "bfcl.acc/multiple": 0.8316666666666667,
+    "bfcl.acc/parallel": 0.6666666666666667,
+    "bfcl.acc/parallel_multiple": 0.655,
+    "bfcl.acc/simple_java": 0.48,
+    "bfcl.acc/simple_javascript": 0.44666666666666666,
+    "bfcl.acc/simple_python": 0.8133333333333334,
+    "bfcl.ast_mean": 0.6244201825808043,
+    "bfcl.live_ast": 0.5655070318282753,
+    "bfcl.n/irrelevance": 240.0,
+    "bfcl.n/live_irrelevance": 884.0,
+    "bfcl.n/live_multiple": 1053.0,
+    "bfcl.n/live_parallel": 16.0,
+    "bfcl.n/live_parallel_multiple": 24.0,
+    "bfcl.n/live_relevance": 16.0,
+    "bfcl.n/live_simple": 258.0,
+    "bfcl.n/multiple": 200.0,
+    "bfcl.n/parallel": 200.0,
+    "bfcl.n/parallel_multiple": 200.0,
+    "bfcl.n/simple_java": 100.0,
+    "bfcl.n/simple_javascript": 50.0,
+    "bfcl.n/simple_python": 400.0,
+    "bfcl.non_live_ast": 0.6833333333333332,
+    "eval_seconds": 1683.1975409984589,
+    "toolace_heldout.n": 500.0,
+    "toolace_heldout.parse_rate": 0.8753333333333333,
+    "toolace_heldout.steps/correct": 0.5795134916891403,
+    "toolace_heldout.steps/hallucinated": 0.07417797038555522,
+    "toolace_heldout.steps/missing": 0.05908810699229861,
+    "toolace_heldout.steps/not_strict": 0.003716675373362,
+    "toolace_heldout.steps/out_of_order": 0.0,
+    "toolace_heldout.steps/parse_failure": 0.01738903036308226,
+    "toolace_heldout.steps/redundant": 0.0020108393361886376,
+    "toolace_heldout.steps/wrong_args": 0.2356221567798414,
+    "toolace_heldout.steps/wrong_entity": 0.028481729080531478,
+    "toolace_heldout.strict_rate": 0.868,
+    "toolace_heldout.task_success": 0.5473333333333333,
+    "toolace_heldout.task_success@call": 0.5165912518853696,
+    "toolace_heldout.task_success@no_call": 0.7816091954022989,
+    "toolace_heldout.unrequested_write": 0.0,
+    "train_seconds": 11160.592269102732
+   },
+   "std": {
+    "bfcl.acc/irrelevance": 0.08336804832477175,
+    "bfcl.acc/live_irrelevance": 0.061590148863906305,
+    "bfcl.acc/live_multiple": 0.06229558978174066,
+    "bfcl.acc/live_parallel": 0.1301041249666333,
+    "bfcl.acc/live_parallel_multiple": 0.06364688465216442,
+    "bfcl.acc/live_relevance": 0.03608439182435161,
+    "bfcl.acc/live_simple": 0.11359961930040963,
+    "bfcl.acc/multiple": 0.05965176722724426,
+    "bfcl.acc/parallel": 0.10275375094532233,
+    "bfcl.acc/parallel_multiple": 0.08351646544245035,
+    "bfcl.acc/simple_java": 0.09999999999999998,
+    "bfcl.acc/simple_javascript": 0.15011106998930268,
+    "bfcl.acc/simple_python": 0.08326663997864532,
+    "bfcl.ast_mean": 0.08048436132758403,
+    "bfcl.live_ast": 0.07291177426574974,
+    "bfcl.n/irrelevance": 0.0,
+    "bfcl.n/live_irrelevance": 0.0,
+    "bfcl.n/live_multiple": 0.0,
+    "bfcl.n/live_parallel": 0.0,
+    "bfcl.n/live_parallel_multiple": 0.0,
+    "bfcl.n/live_relevance": 0.0,
+    "bfcl.n/live_simple": 0.0,
+    "bfcl.n/multiple": 0.0,
+    "bfcl.n/parallel": 0.0,
+    "bfcl.n/parallel_multiple": 0.0,
+    "bfcl.n/simple_java": 0.0,
+    "bfcl.n/simple_javascript": 0.0,
+    "bfcl.n/simple_python": 0.0,
+    "bfcl.non_live_ast": 0.0887441312613591,
+    "eval_seconds": 263.8964050044249,
+    "toolace_heldout.n": 0.0,
+    "toolace_heldout.parse_rate": 0.03384277372399218,
+    "toolace_heldout.steps/correct": 0.002344692049868124,
+    "toolace_heldout.steps/hallucinated": 0.015690558349593865,
+    "toolace_heldout.steps/missing": 0.01063359449443122,
+    "toolace_heldout.steps/not_strict": 0.0015421222881354796,
+    "toolace_heldout.steps/out_of_order": 0.0,
+    "toolace_heldout.steps/parse_failure": 0.012202976152738016,
+    "toolace_heldout.steps/redundant": 0.0017158572779393687,
+    "toolace_heldout.steps/wrong_args": 0.02216577187092965,
+    "toolace_heldout.steps/wrong_entity": 0.01409628882265319,
+    "toolace_heldout.strict_rate": 0.0353836120259083,
+    "toolace_heldout.task_success": 0.005033222956847171,
+    "toolace_heldout.task_success@call": 0.016676730307312208,
+    "toolace_heldout.task_success@no_call": 0.0949581128842431,
+    "toolace_heldout.unrequested_write": 0.0,
+    "train_seconds": 567.3452957728246
+   },
+   "values": {
+    "bfcl.acc/irrelevance": [
+     0.9166666666666666,
+     0.75,
+     0.8291666666666667
+    ],
+    "bfcl.acc/live_irrelevance": [
+     0.8687782805429864,
+     0.7884615384615384,
+     0.747737556561086
+    ],
+    "bfcl.acc/live_multiple": [
+     0.4795821462488129,
+     0.5716999050332384,
+     0.5982905982905983
+    ],
+    "bfcl.acc/live_parallel": [
+     0.375,
+     0.5625,
+     0.625
+    ],
+    "bfcl.acc/live_parallel_multiple": [
+     0.4166666666666667,
+     0.5,
+     0.5416666666666666
+    ],
+    "bfcl.acc/live_relevance": [
+     0.8125,
+     0.8125,
+     0.875
+    ],
+    "bfcl.acc/live_simple": [
+     0.5116279069767442,
+     0.6782945736434108,
+     0.7286821705426356
+    ],
+    "bfcl.acc/multiple": [
+     0.765,
+     0.85,
+     0.88
+    ],
+    "bfcl.acc/parallel": [
+     0.56,
+     0.675,
+     0.765
+    ],
+    "bfcl.acc/parallel_multiple": [
+     0.565,
+     0.67,
+     0.73
+    ],
+    "bfcl.acc/simple_java": [
+     0.38,
+     0.48,
+     0.58
+    ],
+    "bfcl.acc/simple_javascript": [
+     0.3,
+     0.44,
+     0.6
+    ],
+    "bfcl.acc/simple_python": [
+     0.72,
+     0.84,
+     0.88
+    ],
+    "bfcl.ast_mean": [
+     0.536256168270417,
+     0.6430451208981001,
+     0.6939592585738958
+    ],
+    "bfcl.live_ast": [
+     0.48334566987416727,
+     0.5906735751295337,
+     0.622501850481125
+    ],
+    "bfcl.n/irrelevance": [
+     240.0,
+     240.0,
+     240.0
+    ],
+    "bfcl.n/live_irrelevance": [
+     884.0,
+     884.0,
+     884.0
+    ],
+    "bfcl.n/live_multiple": [
+     1053.0,
+     1053.0,
+     1053.0
+    ],
+    "bfcl.n/live_parallel": [
+     16.0,
+     16.0,
+     16.0
+    ],
+    "bfcl.n/live_parallel_multiple": [
+     24.0,
+     24.0,
+     24.0
+    ],
+    "bfcl.n/live_relevance": [
+     16.0,
+     16.0,
+     16.0
+    ],
+    "bfcl.n/live_simple": [
+     258.0,
+     258.0,
+     258.0
+    ],
+    "bfcl.n/multiple": [
+     200.0,
+     200.0,
+     200.0
+    ],
+    "bfcl.n/parallel": [
+     200.0,
+     200.0,
+     200.0
+    ],
+    "bfcl.n/parallel_multiple": [
+     200.0,
+     200.0,
+     200.0
+    ],
+    "bfcl.n/simple_java": [
+     100.0,
+     100.0,
+     100.0
+    ],
+    "bfcl.n/simple_javascript": [
+     50.0,
+     50.0,
+     50.0
+    ],
+    "bfcl.n/simple_python": [
+     400.0,
+     400.0,
+     400.0
+    ],
+    "bfcl.non_live_ast": [
+     0.5891666666666666,
+     0.6954166666666666,
+     0.7654166666666666
+    ],
+    "eval_seconds": [
+     1623.1202948093414,
+     1971.952912569046,
+     1454.5194156169891
+    ],
+    "toolace_heldout.n": [
+     500.0,
+     500.0,
+     500.0
+    ],
+    "toolace_heldout.parse_rate": [
+     0.838,
+     0.884,
+     0.904
+    ],
+    "toolace_heldout.steps/correct": [
+     0.5821205821205822,
+     0.5788423153692615,
+     0.5775775775775776
+    ],
+    "toolace_heldout.steps/hallucinated": [
+     0.06756756756756757,
+     0.06287425149700598,
+     0.0920920920920921
+    ],
+    "toolace_heldout.steps/missing": [
+     0.060291060291060294,
+     0.04790419161676647,
+     0.06906906906906907
+    ],
+    "toolace_heldout.steps/not_strict": [
+     0.004158004158004158,
+     0.00499001996007984,
+     0.002002002002002002
+    ],
+    "toolace_heldout.steps/out_of_order": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "toolace_heldout.steps/parse_failure": [
+     0.031185031185031187,
+     0.012974051896207584,
+     0.008008008008008008
+    ],
+    "toolace_heldout.steps/redundant": [
+     0.0010395010395010396,
+     0.003992015968063872,
+     0.001001001001001001
+    ],
+    "toolace_heldout.steps/wrong_args": [
+     0.24116424116424118,
+     0.25449101796407186,
+     0.21121121121121122
+    ],
+    "toolace_heldout.steps/wrong_entity": [
+     0.012474012474012475,
+     0.033932135728542916,
+     0.03903903903903904
+    ],
+    "toolace_heldout.strict_rate": [
+     0.83,
+     0.874,
+     0.9
+    ],
+    "toolace_heldout.task_success": [
+     0.542,
+     0.552,
+     0.548
+    ],
+    "toolace_heldout.task_success@call": [
+     0.497737556561086,
+     0.5226244343891403,
+     0.5294117647058824
+    ],
+    "toolace_heldout.task_success@no_call": [
+     0.8793103448275862,
+     0.7758620689655172,
+     0.6896551724137931
+    ],
+    "toolace_heldout.unrequested_write": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "train_seconds": [
+     10993.24167561531,
+     11792.789232492447,
+     10695.74589920044
+    ]
+   }
+  }
+ },
+ "bootstrap": {
+  "process_grpo - binary_grpo": {
+   "non_live_ast": {
+    "diff": 0.04749999999999999,
+    "ci95": [
+     0.004583333333333384,
+     0.08444444444444443
+    ],
+    "p_le_0": 0.0166,
+    "seeds": 3,
+    "per_seed": [
+     0.07270833333333326,
+     0.0025000000000000577,
+     0.06729166666666664
+    ]
+   },
+   "live_ast": {
+    "diff": 0.05724154946952864,
+    "ci95": [
+     0.01653096471749327,
+     0.10362694300518133
+    ],
+    "p_le_0": 0.0007,
+    "seeds": 3,
+    "per_seed": [
+     0.10880829015544036,
+     0.016284233900814238,
+     0.04663212435233166
+    ]
+   },
+   "ast_mean": {
+    "diff": 0.05237077473476426,
+    "ci95": [
+     0.010954616950407114,
+     0.08993929393864619
+    ],
+    "p_le_0": 0.0036,
+    "seeds": 3,
+    "per_seed": [
+     0.09075831174438675,
+     0.009392116950407092,
+     0.05696189550949915
+    ]
+   },
+   "irrelevance": {
+    "diff": -0.03932252388134738,
+    "ci95": [
+     -0.10498680241327307,
+     0.0349736048265461
+    ],
+    "p_le_0": 0.8521,
+    "seeds": 3,
+    "per_seed": [
+     -0.04664404223227758,
+     0.038188159879336325,
+     -0.10951168929110111
+    ]
+   }
+  },
+  "process_scalar - binary_grpo": {
+   "non_live_ast": {
+    "diff": 0.023819444444444393,
+    "ci95": [
+     -0.032916666666666594,
+     0.07104166666666656
+    ],
+    "p_le_0": 0.207,
+    "seeds": 3,
+    "per_seed": [
+     0.038125000000000075,
+     -0.036250000000000115,
+     0.06958333333333333
+    ]
+   },
+   "live_ast": {
+    "diff": 0.026400197384653268,
+    "ci95": [
+     -0.022945965951147396,
+     0.06686405132000989
+    ],
+    "p_le_0": 0.1519,
+    "seeds": 3,
+    "per_seed": [
+     0.06587712805329382,
+     -0.025906735751295318,
+     0.03923019985196152
+    ]
+   },
+   "ast_mean": {
+    "diff": 0.02510982091454883,
+    "ci95": [
+     -0.02892887984209236,
+     0.06093410745127059
+    ],
+    "p_le_0": 0.2008,
+    "seeds": 3,
+    "per_seed": [
+     0.05200106402664695,
+     -0.031078367875647772,
+     0.054406766592647426
+    ]
+   },
+   "irrelevance": {
+    "diff": -0.03349673202614367,
+    "ci95": [
+     -0.05436777275012561,
+     -0.014658748114630415
+    ],
+    "p_le_0": 0.9999,
+    "seeds": 3,
+    "per_seed": [
+     -0.02524509803921582,
+     -0.024104449472096556,
+     -0.051140648567119196
+    ]
+   }
+  },
+  "process_grpo - process_scalar": {
+   "non_live_ast": {
+    "diff": 0.023680555555555594,
+    "ci95": [
+     -0.0022222222222221255,
+     0.04979166666666679
+    ],
+    "p_le_0": 0.0339,
+    "seeds": 3,
+    "per_seed": [
+     0.03458333333333319,
+     0.03875000000000017,
+     -0.002291666666666692
+    ]
+   },
+   "live_ast": {
+    "diff": 0.030841352084875373,
+    "ci95": [
+     0.008388847767086038,
+     0.052553663952627616
+    ],
+    "p_le_0": 0.0052,
+    "seeds": 3,
+    "per_seed": [
+     0.042931162102146536,
+     0.042190969652109556,
+     0.007401924500370138
+    ]
+   },
+   "ast_mean": {
+    "diff": 0.027260953820215428,
+    "ci95": [
+     0.004671539600296093,
+     0.04771558105107343
+    ],
+    "p_le_0": 0.0109,
+    "seeds": 3,
+    "per_seed": [
+     0.03875724771773981,
+     0.040470484826054864,
+     0.0025551289168517233
+    ]
+   },
+   "irrelevance": {
+    "diff": -0.00582579185520371,
+    "ci95": [
+     -0.05747549019607845,
+     0.05889894419306174
+    ],
+    "p_le_0": 0.6169,
+    "seeds": 3,
+    "per_seed": [
+     -0.021398944193061764,
+     0.06229260935143288,
+     -0.058371040723981915
+    ]
+   }
+  },
+  "process_grpo - base": {
+   "non_live_ast": {
+    "diff": 0.034513888888888955,
+    "ci95": [
+     -0.04375000000000007,
+     0.09729166666666667
+    ],
+    "p_le_0": 0.1934,
+    "seeds": 3,
+    "per_seed": [
+     -0.04875000000000007,
+     0.06166666666666676,
+     0.09062499999999996
+    ]
+   },
+   "live_ast": {
+    "diff": 0.01751788798420917,
+    "ci95": [
+     -0.04737231680236864,
+     0.06637058968665188
+    ],
+    "p_le_0": 0.2636,
+    "seeds": 3,
+    "per_seed": [
+     -0.05255366395262773,
+     0.05403404885270169,
+     0.051073279052553655
+    ]
+   },
+   "ast_mean": {
+    "diff": 0.026015888436549006,
+    "ci95": [
+     -0.04613465334320255,
+     0.07664446089316557
+    ],
+    "p_le_0": 0.2391,
+    "seeds": 3,
+    "per_seed": [
+     -0.050651831976313955,
+     0.05785035775968417,
+     0.0708491395262768
+    ]
+   },
+   "irrelevance": {
+    "diff": 0.1035664906988436,
+    "ci95": [
+     0.029694570135746612,
+     0.16862430869783807
+    ],
+    "p_le_0": 0.0022,
+    "seeds": 3,
+    "per_seed": [
+     0.16391402714932124,
+     0.12411387631975856,
+     0.0226715686274509
+    ]
+   }
+  },
+  "binary_grpo - base": {
+   "non_live_ast": {
+    "diff": -0.012986111111111032,
+    "ci95": [
+     -0.11499999999999999,
+     0.06333333333333335
+    ],
+    "p_le_0": 0.6288,
+    "seeds": 3,
+    "per_seed": [
+     -0.12145833333333333,
+     0.0591666666666667,
+     0.023333333333333317
+    ]
+   },
+   "live_ast": {
+    "diff": -0.03972366148531947,
+    "ci95": [
+     -0.15470022205773498,
+     0.0399703923019985
+    ],
+    "p_le_0": 0.7228,
+    "seeds": 3,
+    "per_seed": [
+     -0.16136195410806808,
+     0.03774981495188745,
+     0.004441154700221994
+    ]
+   },
+   "ast_mean": {
+    "diff": -0.026354886298215252,
+    "ci95": [
+     -0.13577905255366385,
+     0.049116318159387995
+    ],
+    "p_le_0": 0.7051,
+    "seeds": 3,
+    "per_seed": [
+     -0.1414101437207007,
+     0.048458240809277076,
+     0.013887244016777656
+    ]
+   },
+   "irrelevance": {
+    "diff": 0.142889014580191,
+    "ci95": [
+     0.08384238310708891,
+     0.20767345399698345
+    ],
+    "p_le_0": 0.0,
+    "seeds": 3,
+    "per_seed": [
+     0.21055806938159882,
+     0.08592571644042224,
+     0.132183257918552
+    ]
+   }
+  }
+ }
+}

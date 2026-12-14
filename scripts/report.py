@@ -3,16 +3,16 @@
     python scripts/report.py --runs runs --prefix bfcl-qwen1.5b --out results/bfcl
 
 For each arm: mean +- std over seeds of every BFCL aggregate and category, ToolACE held-out
-success, and training time. Significance: a paired bootstrap over BFCL entries (each entry's
-correctness averaged over an arm's seeds), reporting the difference between two arms with a
-95% CI and the share of resamples in which it is <= 0.
+success, and training time. Significance: a hierarchical bootstrap that resamples training
+seeds (paired by seed) and BFCL entries within each category, recomputes the leaderboard
+aggregates, and reports each difference with a 95% CI, the share of draws in which it is <= 0,
+and the per-seed differences.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import random
 import statistics
 from collections import defaultdict
 from pathlib import Path
@@ -46,29 +46,84 @@ def load_runs(root: Path, prefix: str) -> Dict[str, List[Path]]:
     return arms
 
 
-def entry_scores(run_dirs: List[Path]) -> Dict[str, float]:
-    """BFCL entry id -> mean correctness over this arm's seeds."""
-    acc: Dict[str, List[float]] = defaultdict(list)
-    for d in run_dirs:
-        with open(d / "eval_records.jsonl") as f:
-            for line in f:
-                r = json.loads(line)
-                if r["split"].startswith("bfcl/") and r["split"] not in ("bfcl/live_relevance",):
-                    acc[r["id"]].append(float(r["valid"]))
-    return {k: sum(v) / len(v) for k, v in acc.items()}
+NON_LIVE_SIMPLE = ["simple_python", "simple_java", "simple_javascript"]
+NON_LIVE_OTHER = ["multiple", "parallel", "parallel_multiple"]
+LIVE = ["live_simple", "live_multiple", "live_parallel", "live_parallel_multiple"]
+IRRELEVANCE = ["irrelevance", "live_irrelevance"]
+CATS = NON_LIVE_SIMPLE + NON_LIVE_OTHER + LIVE + IRRELEVANCE
+METRICS = ["non_live_ast", "live_ast", "ast_mean", "irrelevance"]
 
 
-def paired_bootstrap(a: Dict[str, float], b: Dict[str, float], n: int = 10000, seed: int = 0) -> Dict[str, float]:
-    ids = sorted(set(a) & set(b))
-    diffs = [b[i] - a[i] for i in ids]
-    rng = random.Random(seed)
-    stats = []
-    for _ in range(n):
-        s = [diffs[rng.randrange(len(diffs))] for _ in diffs]
-        stats.append(sum(s) / len(s))
-    stats.sort()
-    return {"n_entries": len(ids), "diff": sum(diffs) / len(diffs), "ci95": [stats[int(0.025 * n)], stats[int(0.975 * n)]],
-            "p_le_0": sum(x <= 0 for x in stats) / n}
+def entry_matrix(run_dir: Path) -> Dict[str, Dict[str, float]]:
+    """category -> {BFCL entry id -> 1.0 if the official checker accepted it}."""
+    out: Dict[str, Dict[str, float]] = defaultdict(dict)
+    with open(run_dir / "eval_records.jsonl") as f:
+        for line in f:
+            r = json.loads(line)
+            if r["split"].startswith("bfcl/"):
+                out[r["split"][5:]][r["id"]] = float(r["valid"])
+    return out
+
+
+def bfcl_metrics(acc: Dict, live_n: Dict[str, int]) -> Dict:
+    """Leaderboard aggregates from per-category accuracies, as in tau_rlvr.bfcl.summarize:
+    Non-Live AST is the unweighted mean of simple (mean of 3 languages), multiple, parallel and
+    parallel_multiple; Live AST is weighted by entry count. Works on floats or numpy arrays."""
+    simple = sum(acc[c] for c in NON_LIVE_SIMPLE) / len(NON_LIVE_SIMPLE)
+    nl = (simple + sum(acc[c] for c in NON_LIVE_OTHER)) / 4
+    live = sum(acc[c] * live_n[c] for c in LIVE) / sum(live_n.values())
+    return {"non_live_ast": nl, "live_ast": live, "ast_mean": (nl + live) / 2,
+            "irrelevance": sum(acc[c] for c in IRRELEVANCE) / len(IRRELEVANCE)}
+
+
+def _align(xs: List[Dict], ys: List[Dict]):
+    """Pair runs by seed; an arm with a single run (the untrained base) is reused for every seed."""
+    k = max(len(xs), len(ys))
+    return (xs if len(xs) == k else xs * k), (ys if len(ys) == k else ys * k), k
+
+
+def hierarchical_bootstrap(xs: List[Dict], ys: List[Dict], n: int = 10000, seed: int = 0) -> Dict[str, Dict]:
+    """Difference y - x on each leaderboard metric. Every draw resamples training seeds (the same
+    seed indices for both arms) and BFCL entries within each category (the same entries for both
+    arms), then recomputes the aggregates. Returns diff, 95% CI and P(diff <= 0) per metric."""
+    import numpy as np
+
+    rng = np.random.default_rng(seed)
+    xs, ys, k = _align(xs, ys)
+    seed_idx = rng.integers(0, k, size=(n, k))
+    acc_x, acc_y, pt_x, pt_y, live_n = {}, {}, {}, {}, {}
+    for c in CATS:
+        ids = sorted(set.intersection(*(set(m[c]) for m in xs + ys)))
+        X = np.array([[m[c][i] for i in ids] for m in xs])      # seeds x entries
+        Y = np.array([[m[c][i] for i in ids] for m in ys])
+        e = rng.integers(0, len(ids), size=(n, len(ids)))       # resampled entries, one row per draw
+        cx = np.stack([X[s][e].mean(1) for s in range(k)], 1)  # (draws, seeds)
+        cy = np.stack([Y[s][e].mean(1) for s in range(k)], 1)
+        acc_x[c] = np.take_along_axis(cx, seed_idx, 1).mean(1)
+        acc_y[c] = np.take_along_axis(cy, seed_idx, 1).mean(1)
+        pt_x[c], pt_y[c] = float(X.mean()), float(Y.mean())
+        if c in LIVE:
+            live_n[c] = len(ids)
+    mx, my = bfcl_metrics(acc_x, live_n), bfcl_metrics(acc_y, live_n)
+    px, py = bfcl_metrics(pt_x, live_n), bfcl_metrics(pt_y, live_n)
+    out = {}
+    for m in METRICS:
+        d = np.sort(my[m] - mx[m])
+        out[m] = {"diff": py[m] - px[m], "ci95": [float(d[int(0.025 * n)]), float(d[int(0.975 * n)])],
+                  "p_le_0": float((d <= 0).mean()), "seeds": k}
+    return out
+
+
+def seed_paired(xs: List[Dict], ys: List[Dict], metric: str) -> List[float]:
+    """Per-seed differences y_k - x_k on one metric."""
+    xs, ys, _ = _align(xs, ys)
+    out = []
+    for x, y in zip(xs, ys):
+        live_n = {c: len(x[c]) for c in LIVE}
+        ax = {c: statistics.mean(x[c].values()) for c in CATS}
+        ay = {c: statistics.mean(y[c].values()) for c in CATS}
+        out.append(bfcl_metrics(ay, live_n)[metric] - bfcl_metrics(ax, live_n)[metric])
+    return out
 
 
 def mean_std(xs: List[float]) -> str:
@@ -160,11 +215,14 @@ def main() -> None:
         }
 
     tests = {}
-    scores = {arm: entry_scores(d) for arm, d in arms.items()}
-    for x, y in [("base", "process_grpo"), ("binary_grpo", "process_grpo"), ("binary_grpo", "process_scalar"),
-                 ("process_scalar", "process_grpo"), ("base", "binary_grpo")]:
-        if x in scores and y in scores:
-            tests[f"{y} - {x}"] = paired_bootstrap(scores[x], scores[y])
+    mats = {arm: [entry_matrix(d) for d in dirs] for arm, dirs in arms.items()}
+    for x, y in [("binary_grpo", "process_grpo"), ("binary_grpo", "process_scalar"),
+                 ("process_scalar", "process_grpo"), ("base", "process_grpo"), ("base", "binary_grpo")]:
+        if x in mats and y in mats:
+            t = hierarchical_bootstrap(mats[x], mats[y])
+            for m in METRICS:
+                t[m]["per_seed"] = seed_paired(mats[x], mats[y], m)
+            tests[f"{y} - {x}"] = t
 
     present = [a for a in ARM_ORDER if a in arms]
     cats = sorted({k for arm in present for k in summary[arm]["mean"] if k.startswith("bfcl.acc/")})
@@ -179,11 +237,16 @@ def main() -> None:
         s = summary[arm]
         lines.append(f"| {arm} | " + " | ".join(mean_std(s["values"][c]) if c in s["values"] else "–"
                                                 for c in cats) + " |")
-    lines += ["", "Paired bootstrap over BFCL entries (10,000 resamples; entry score = mean over seeds):", "",
-              "| Comparison | entries | difference (pts) | 95% CI | P(diff <= 0) |", "|---|---:|---:|---|---:|"]
+    lines += ["", "Differences on the BFCL leaderboard metrics (points). 95% CI and P(diff <= 0) from a "
+              "hierarchical bootstrap (10,000 draws) that resamples training seeds (paired by seed) and "
+              "BFCL entries within each category; 'per seed' lists the seed-paired differences.", "",
+              "| Comparison | metric | difference | 95% CI | P(diff <= 0) | per seed |", "|---|---|---:|---|---:|---|"]
     for name, t in tests.items():
-        lines.append(f"| {name} | {t['n_entries']} | {100 * t['diff']:+.2f} | "
-                     f"[{100 * t['ci95'][0]:+.2f}, {100 * t['ci95'][1]:+.2f}] | {t['p_le_0']:.4f} |")
+        for m in METRICS:
+            r = t[m]
+            lines.append(f"| {name} | {m} | {100 * r['diff']:+.2f} | [{100 * r['ci95'][0]:+.2f}, "
+                         f"{100 * r['ci95'][1]:+.2f}] | {r['p_le_0']:.4f} | "
+                         + ", ".join(f"{100 * v:+.1f}" for v in r["per_seed"]) + " |")
     (out / "table.md").write_text("\n".join(lines) + "\n")
     (out / "summary.json").write_text(json.dumps({"arms": summary, "bootstrap": tests}, indent=1))
     print("\n".join(lines))
