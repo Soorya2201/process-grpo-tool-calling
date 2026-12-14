@@ -16,5 +16,5 @@ read -r CONFIG ALGO SEED < <(sed -n "${SLURM_ARRAY_TASK_ID}p" "$SWEEP")
 echo "[job] $SLURM_JOB_ID.$SLURM_ARRAY_TASK_ID on $(hostname): $CONFIG $ALGO seed=$SEED"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 source carc/env.sh
-export HF_HUB_OFFLINE="${HF_HUB_OFFLINE:-1}"
+export HF_HUB_OFFLINE="${HF_HUB_OFFLINE:-1}" PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 python scripts/train.py --config "$CONFIG" --algo "$ALGO" --seed "$SEED" --output_root "${RUNS_DIR:-runs}" ${EXTRA_ARGS:-}

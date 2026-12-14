@@ -37,9 +37,12 @@ from collections import Counter
 from typing import Any, Dict, List
 
 import torch
+import transformers
 import trl
 from accelerate.utils import gather_object
+from packaging import version
 from trl import GRPOTrainer
+from trl.trainer.utils import selective_log_softmax
 
 from tau_rlvr.process_reward import (
     StepLabel,
@@ -50,6 +53,8 @@ from tau_rlvr.process_reward import (
 )
 
 SUPPORTED_TRL = ("0.15.",)
+_LOGITS_KWARG = ("logits_to_keep" if version.parse(transformers.__version__) >= version.parse("4.49")
+                 else "num_logits_to_keep")
 
 
 def _check_trl_version() -> None:
@@ -97,8 +102,24 @@ class ProcessGRPOTrainer(GRPOTrainer):
             lengths.append(n)
         return scores, token_ends, lengths, label_counts
 
+    def _get_per_token_logps(self, model, input_ids, attention_mask, logits_to_keep):
+        # TRL 0.15.2 passes `logits_to_keep`, which transformers<=4.48 silently ignores
+        # (the kwarg there is `num_logits_to_keep`): the model then materialises vocab-sized
+        # logits for every prompt token (~15 GB at 16 x 1.8k tokens) and OOMs.
+        logits = model(input_ids=input_ids, attention_mask=attention_mask,
+                       **{_LOGITS_KWARG: logits_to_keep + 1}).logits
+        logits = logits[:, -(logits_to_keep + 1):-1, :]
+        return selective_log_softmax(logits, input_ids[:, -logits_to_keep:])
+
     def _prepare_inputs(self, inputs: List[Dict[str, Any]]) -> Dict[str, torch.Tensor]:
-        out = super()._prepare_inputs(inputs)   # generation, ref logps, outcome advantages
+        # Sample in eval mode: in train mode with gradient checkpointing HF disables the KV
+        # cache, so every generated token re-encodes the whole prompt (~40x slower).
+        was_training = self.model.training
+        self.model.eval()
+        try:
+            out = super()._prepare_inputs(inputs)   # generation, ref logps, outcome advantages
+        finally:
+            self.model.train(was_training)
         completion_ids, completion_mask = out["completion_ids"], out["completion_mask"]
         refs = [x.get(self.reference_column) for x in inputs]
         # Step labels are computed for every arm so all arms log the same diagnostics.

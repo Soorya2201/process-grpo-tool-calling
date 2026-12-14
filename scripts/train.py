@@ -175,6 +175,7 @@ def main() -> None:
     ap.add_argument("--max_steps", type=int, default=None)
     ap.add_argument("--bfcl_limit", type=int, default=None, help="cap entries per BFCL category (smoke runs)")
     ap.add_argument("--output_root", default="runs")
+    ap.add_argument("--no_eval", action="store_true", help="train only (preflight pilots)")
     a = ap.parse_args()
 
     cfg = yaml.safe_load(Path(a.config).read_text())
@@ -210,6 +211,10 @@ def main() -> None:
         policy, metrics["train_seconds"] = run_grpo(cfg, a.seed, model, tok, train_ds, out, device)
     if getattr(policy.config, "use_cache", None) is False:
         policy.config.use_cache = True   # gradient checkpointing turns the KV cache off
+    if a.no_eval:
+        (out / "metrics.json").write_text(json.dumps(metrics, indent=2))
+        print(f"done: {metrics['train_seconds'] / 60:.1f} min training (no eval) -> {out}")
+        return
     t0 = time.time()
     metrics.update(evaluate_fn(policy, out))
     metrics["eval_seconds"] = time.time() - t0

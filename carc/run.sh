@@ -2,8 +2,8 @@
 # Drive USC CARC from your laptop: push code, submit Slurm jobs, pull results.
 #
 #   carc/run.sh setup              # build the conda env on /scratch1 (CPU job, ~20 min)
-#   carc/run.sh tests              # test suite + 10-step pilot on one A40 (debug queue)
-#   carc/run.sh sweep [file]       # submit a sweep as a job array (default carc/sweeps/main.txt)
+#   carc/run.sh preflight [config] # tests, rollout check and short pilots; fails if training would be wasted
+#   carc/run.sh sweep [file]       # preflight job, then the sweep array (starts only if preflight passes)
 #   carc/run.sh status             # your jobs
 #   carc/run.sh pull               # copy runs/ and logs/ back (adapters excluded)
 #
@@ -40,10 +40,15 @@ submit() {   # submit <sbatch args...>
 case "$MODE" in
     connect) ssh "${SSH_OPTS[@]}" -fN "$REMOTE" && echo "[run] shared connection open for 24 h" ;;
     setup)   push; submit carc/jobs/setup_env.sh ;;
-    tests)   push; submit carc/jobs/gpu_tests.sh ;;
-    sweep)
+    preflight) push; submit carc/jobs/preflight.sh "${2:-configs/bfcl_qwen1.5b.yaml}" ;;
+    sweep)   # sweep <sweep file> <config for preflight>: the array starts only if preflight passes
         f="${2:-carc/sweeps/main.txt}"; n="$(grep -c . "$f")"
-        push; submit "--array=1-$n" carc/jobs/train_array.sh "$f" ;;
+        cfg="${3:-$(awk 'NF{print $1; exit}' "$f")}"
+        push
+        pre="$(submit carc/jobs/preflight.sh "$cfg" | tail -1)"
+        [[ "$pre" =~ ^[0-9]+$ ]] || { echo "[run] preflight submission failed: $pre"; exit 1; }
+        echo "[run] preflight job $pre ($cfg)"
+        submit "--dependency=afterok:$pre --kill-on-invalid-dep=yes --array=1-$n" carc/jobs/train_array.sh "$f" ;;
     status)  rssh "squeue -u $CARC_USER -o '%.18i %.10P %.20j %.8T %.10M %.12l %R'" ;;
     pull)
         mkdir -p runs logs

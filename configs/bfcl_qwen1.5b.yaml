@@ -16,7 +16,7 @@ data:
   n_train: null             # all ToolACE prompts that fit max_prompt_length
 
 train:
-  max_steps: 300
+  max_steps: 500
   prompts_per_step: 2        # x num_generations = per-device micro-batch of completions
   gradient_accumulation_steps: 2
   num_generations: 8
