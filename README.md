@@ -7,7 +7,7 @@ official checker), it does. Against the binary-reward GRPO recipe of Nemotron-To
 same data, model, sampler and budget, Process-GRPO scores **+5.2 points AST** (95% CI +1.1 to +9.0)
 and wins on every seed.
 
-![CI](https://github.com/Soorya2201/Tau_bench_RLVR_QWEN/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/Soorya2201/process-grpo-tool-calling/actions/workflows/ci.yml/badge.svg)
 ![License](https://img.shields.io/badge/license-MIT-yellow.svg)
 
 ## Headline result
@@ -173,7 +173,7 @@ end-to-end on a tiny model; no multi-turn GPU results are claimed.
 pip install -e ".[train,dev]"          # CPU is enough for everything below except training
 pip install -e ".[bench]"              # official BFCL checker (bfcl-eval)
 
-pytest -q                              # 69 tests, incl. end-to-end GRPO on a tiny Qwen2 (CPU, ~30 s)
+pytest -q                              # 78 tests, incl. end-to-end GRPO on a tiny Qwen2 (CPU, ~30 s)
 python scripts/audit_rewards.py        # reward-hacking audit
 python scripts/credit_assignment_bench.py
 
@@ -215,7 +215,7 @@ scripts/                   train, report, preflight, inspect_rollouts, audit, be
 configs/                   experiment configs (bfcl_qwen1.5b.yaml is the headline run)
 carc/                      Slurm jobs, sweep files, environment setup
 results/                   committed outputs: BFCL table, figures, stats, audit, benchmark
-tests/                     69 tests: verifier, rewards, env, estimators, trainers, gate, stats
+tests/                     78 tests: verifier, rewards, env, estimators, trainers, gate, stats, configs
 ```
 
 ## License

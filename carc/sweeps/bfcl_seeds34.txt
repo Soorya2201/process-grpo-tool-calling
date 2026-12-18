@@ -1,0 +1,6 @@
+configs/bfcl_qwen1.5b.yaml binary_grpo 3
+configs/bfcl_qwen1.5b.yaml binary_grpo 4
+configs/bfcl_qwen1.5b.yaml process_scalar 3
+configs/bfcl_qwen1.5b.yaml process_scalar 4
+configs/bfcl_qwen1.5b.yaml process_grpo 3
+configs/bfcl_qwen1.5b.yaml process_grpo 4

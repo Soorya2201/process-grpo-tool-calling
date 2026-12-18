@@ -1,0 +1,10 @@
+configs/bfcl_qwen7b.yaml base 0
+configs/bfcl_qwen7b.yaml binary_grpo 0
+configs/bfcl_qwen7b.yaml binary_grpo 1
+configs/bfcl_qwen7b.yaml binary_grpo 2
+configs/bfcl_qwen7b.yaml process_scalar 0
+configs/bfcl_qwen7b.yaml process_scalar 1
+configs/bfcl_qwen7b.yaml process_scalar 2
+configs/bfcl_qwen7b.yaml process_grpo 0
+configs/bfcl_qwen7b.yaml process_grpo 1
+configs/bfcl_qwen7b.yaml process_grpo 2

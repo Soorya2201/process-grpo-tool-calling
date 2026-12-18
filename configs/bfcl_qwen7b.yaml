@@ -1,0 +1,36 @@
+# Scale-up of bfcl_qwen1.5b.yaml to Qwen2.5-7B-Instruct (the model size Nemotron-Tool-N1 reports).
+# Same data, rewards, sampler and 4 prompts x 8 generations per step; micro-batches of one prompt
+# (gradient_accumulation_steps 4) so a step fits on one 48 GB GPU. Arms x seeds: carc/sweeps/bfcl7b.txt.
+name: bfcl-qwen7b
+task: toolace
+model_id: Qwen/Qwen2.5-7B-Instruct
+algo: process_grpo          # base | binary_grpo | process_scalar | process_grpo
+quantize: false
+
+lora:
+  lora_r: 32
+  lora_alpha: 64
+  lora_dropout: 0.0
+
+data:
+  data_seed: 0
+  n_train: null             # all ToolACE prompts that fit max_prompt_length
+
+train:
+  max_steps: 500
+  prompts_per_step: 1        # x num_generations = per-device micro-batch of completions
+  gradient_accumulation_steps: 4
+  num_generations: 8
+  max_completion_length: 256
+  max_prompt_length: 1536
+  learning_rate: 1.0e-5
+  lr_scheduler_type: constant_with_warmup
+  warmup_ratio: 0.03
+  beta: 0.04
+  temperature: 1.0
+  gradient_checkpointing: true
+
+eval:
+  n_heldout: 500
+  max_new_tokens: 512
+  batch_size: 16

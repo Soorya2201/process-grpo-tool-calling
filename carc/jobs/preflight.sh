@@ -25,4 +25,4 @@ for algo in binary_grpo process_grpo; do
     python scripts/train.py --config "$CONFIG" --algo "$algo" --seed 0 --max_steps "$STEPS" --no_eval \
         --output_root "$OUT"
 done
-python scripts/preflight.py --config "$CONFIG" --pilots "$OUT"/*
+python scripts/preflight.py --config "$CONFIG" --pilots "$OUT"/* --limit_hours "${LIMIT_HOURS:-7}"
