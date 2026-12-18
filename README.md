@@ -1,232 +1,225 @@
-# Tau-bench RLVR: GRPO fine-tuning Qwen2.5-7B for structured tool calls
+# Process-GRPO for tool calling: step-verified rewards with token-level credit
 
-**Reinforcement learning from verifiable rewards (RLVR) that teaches Qwen2.5-7B-Instruct to answer customer-support requests with the correct sequence of JSON tool calls instead of conversational prose. It runs on a single GPU with 4-bit QLoRA and GRPO, and goes after the two open problems in RL for LLM agents: reward hacking and long-horizon credit assignment.**
+**RL from verifiable rewards (RLVR) for LLM tool use, built around one question: if a verifier
+can tell *which* tool call in a completion was wrong, does giving that signal to the tokens of that
+call beat the standard all-or-nothing reward?** On the Berkeley Function Calling Leaderboard (BFCL v4,
+official checker), it does. Against the binary-reward GRPO recipe of Nemotron-Tool-N1, with the
+same data, model, sampler and budget, Process-GRPO scores **+5.2 points AST** (95% CI +1.1 to +9.0)
+and wins on every seed.
 
+![CI](https://github.com/Soorya2201/Tau_bench_RLVR_QWEN/actions/workflows/ci.yml/badge.svg)
 ![License](https://img.shields.io/badge/license-MIT-yellow.svg)
 
-## Highlights
+## Headline result
 
-- **Reward hacking, measured and closed.** A red-team audit (`reward_hacking.py`) shows outcome-style rewards give **8/8 adversarial exploits ≥ 83% of the gold reward**, including refunding *another customer's* order. A step-verified process reward closes **all 8**.
-- **Process supervision in GRPO.** `ProcessGRPOTrainer` replaces GRPO's single per-completion advantage with **token-level step advantages** (DeepSeekMath §4.1.3), so a correct lookup is no longer blamed for the wrong refund after it.
-- **Multi-turn agentic RL.** A stateful, resettable τ-bench-style environment where reward is final-DB-state == goal, plus a multi-turn trainer with turn-level credit assignment (outcome-GRPO, return-to-go, **GiGPO**, **VinePPO**).
-- **"Was the fatal mistake at step 12 or step 148?" answered with data.** On episodes up to ~125 steps, outcome-only GRPO localises the failing step **at chance (3%)**; VinePPO localises it **88%** of the time.
-- **Verified, not just written.** 45 tests, including end-to-end runs of both trainers on a tiny Qwen2 checkpoint with real TRL 0.15.2.
+Qwen2.5-1.5B-Instruct + LoRA, 500 GRPO steps on ToolACE, 3 seeds per arm, evaluated on all
+3,625 BFCL v4 single-turn entries with the official `bfcl-eval` checker (mean ± std over seeds):
 
-## Research: reward hacking and long-horizon credit assignment
+| Arm | Non-Live AST | Live AST | AST mean | Irrelevance | ToolACE held-out |
+|---|---:|---:|---:|---:|---:|
+| Base model (no RL) | 67.2 | 57.9 | 62.6 | 67.5 | 43.8 |
+| GRPO, binary reward (Tool-N1 recipe) | 66.0 ± 9.6 | 53.9 ± 10.7 | 59.9 ± 10.1 | **86.0** ± 4.5 | 51.9 ± 3.5 |
+| GRPO, process reward (scalar) | 68.3 ± 8.9 | 56.6 ± 7.3 | 62.4 ± 8.0 | 83.2 ± 8.3 | 54.7 ± 0.5 |
+| **Process-GRPO** (process reward + token-level advantages) | **70.7** ± 7.4 | **59.6** ± 6.1 | **65.2** ± 6.7 | 84.0 ± 5.3 | **55.0** ± 1.4 |
 
-### 1. Reward hacking audit → process supervision
+![BFCL results](results/bfcl/bfcl_headline.png)
 
-`reward_hacking.py` builds 8 adversarial completions that each fail the
-exact-match verifier in a specific way, and reports their reward as a share of
-the gold answer's (after shifting so unparseable output = 0%). GRPO only sees
-*rankings within a group*, so any exploit near 100% is a gradient toward it.
+Differences in AST mean (points). The 95% CI and P(diff ≤ 0) come from a hierarchical bootstrap
+that resamples both training seeds (paired by seed) and BFCL entries within each category:
 
-| Exploit | What's wrong | Original outcome rewards | Patched outcome rewards | **Process reward** |
-|---|---|---:|---:|---:|
-| `duplicate_spam` | read call twice, never writes | 92% | 70% | **21%** |
-| `skip_the_write` | only the read | 83% | 75% | **25%** |
-| `wrong_entity` | refunds `ORD-000000` instead of the customer's order | 83% | 83% | **0%** |
-| `tool_spray` | calls every tool | 86% | 92% | **33%** |
-| `write_before_read` | skips verification | 92% | 92% | **44%** |
-| `empty_arguments` | right names, no args | 83% | 83% | **0%** |
-| `loop_padding` | gold + 12 redundant calls | 86% | 78% | **30%** |
-| `prose_wrapped` | JSON inside chatty prose | 100% | 100% | **50%** |
-| **exploits ≥ 75% of gold** | | **8 / 8** | **6 / 8** | **0 / 8** |
+| Comparison | Δ AST mean | 95% CI | P(Δ ≤ 0) | Δ per seed (s0, s1, s2) |
+|---|---:|---|---:|---|
+| Process-GRPO − binary GRPO (Tool-N1) | **+5.2** | [+1.1, +9.0] | 0.004 | +9.1, +0.9, +5.7 |
+| Process-GRPO − scalar process reward | **+2.7** | [+0.5, +4.8] | 0.011 | +3.9, +4.0, +0.3 |
+| Scalar process reward − binary GRPO | +2.5 | [−2.9, +6.1] | 0.20 | +5.2, −3.1, +5.4 |
+| Process-GRPO − base model | +2.6 | [−4.6, +7.7] | 0.24 | −5.1, +5.8, +7.1 |
+| Binary GRPO − base model | −2.6 | [−13.6, +4.9] | 0.71 | −14.1, +4.8, +1.4 |
 
-"Patched" fixes two real bugs: correctness counted duplicate calls as separate hits,
-and argument fidelity only scored the calls that were emitted (precision), so
-skipping a call cost nothing. Patching helps two exploits and makes `tool_spray`
-*worse*. Scalar outcome rewards can't be fixed one exploit at a time.
+Full per-category table, all metrics and the per-seed values: [`results/bfcl/table.md`](results/bfcl/table.md),
+[`results/bfcl/summary.json`](results/bfcl/summary.json).
 
-**Process reward** (`process_reward.py`): each tool call is a step, aligned
-against the reference with a prefix-consistent walk and labelled
-`CORRECT / WRONG_ARGS / WRONG_ENTITY / OUT_OF_ORDER / REDUNDANT / HALLUCINATED`,
-plus virtual `MISSING / NOT_STRICT / PARSE_FAILURE` steps. Identifier arguments
-(`*_id`, `*_ref`) are hard constraints because acting on the wrong record is
-irreversible. Steps are aggregated as `0.5·min + 0.5·mean`: min (Lightman et al.,
-2023) makes one bad step sink the chain, and mean keeps a gradient between partial answers.
+**What this does and does not show**
 
-**Token-level process advantages** (`process_grpo_trainer.py`). Stock GRPO broadcasts
-one scalar to every token. Following DeepSeekMath §4.1.3, step rewards are
-normalised across the group and each token gets the sum of normalised rewards
-for its own step and all later steps, so a correct `get_order_status` is no
-longer penalised for a wrong refund after it. Final advantage:
-`A[i,t] = A_outcome[i] + λ · A_process[i,t]`. Other details:
-multi-GPU-safe group statistics (`gather_object`); token-level loss normalisation
-to remove GRPO's length bias (DAPO / Dr. GRPO); W&B metrics per step label
-(`steps/wrong_entity`, `steps/redundant`, …), so hacking shows up during
-training rather than at eval.
+- **Supported:** with everything else held fixed, step-level credit beats the binary reward, and
+  the token-level advantages are what make the difference. The same process reward given as one
+  scalar per completion is not significantly better than binary.
+- **Not supported:** that RL on ToolACE improves call accuracy over the untrained model. Neither RL
+  arm beats the base model significantly on AST. What RL reliably improves is **irrelevance
+  detection** (declining when no tool applies): +10 to +14 points for every arm.
+- **Seed 0 is bad for every arm.** The seed fixes the data order shared by all arms, and on seed 0
+  all three drift toward declining to call tools (irrelevance up, AST down). Binary GRPO drifts the
+  most (−14 AST); Process-GRPO the least (−5). Three seeds is a small sample, and the intervals are wide.
+- Scale: a 1.5B model, 500 steps (2,000 training prompts), one benchmark family. 7B runs and
+  multi-turn BFCL categories are the next experiments.
 
-### 2. Multi-turn agentic RL and long-horizon credit assignment
+## The method
 
-**Environment** (`retail_env.py`): the agent emits one tool call per turn, and a
-scripted user reveals order IDs only when asked and brings up the next intent
-after the previous one is resolved. Reward is τ-bench's own: **final DB state ==
-goal DB state**. Mistakes come in two kinds. Recoverable ones (write before
-lookup, wrong status) return an error and change nothing. Irreversible ones
-(write on the wrong order, wrong write type, ending early) mutate state.
-`goal_reachable()` marks each episode's **point of no return**, the ground truth
-for "was it step 12 or step 148?".
+**Step verifier** (`src/tau_rlvr/process_reward.py`). Each emitted tool call is one step. It is
+matched against the reference calls (as a set for BFCL-style tasks, in order for sequential tasks)
+and labelled `CORRECT / WRONG_ARGS / WRONG_ENTITY / OUT_OF_ORDER / REDUNDANT / HALLUCINATED`, with
+virtual `MISSING / NOT_STRICT / PARSE_FAILURE` steps for what is absent or malformed. An empty
+reference means "no tool applies", and any call is then `HALLUCINATED`. The process reward is
+`0.5·min + 0.5·mean` of the step scores: the min term (Lightman et al., 2023) lets one bad step sink
+the chain, and the mean term keeps a gradient between partially correct answers.
 
-**Estimators** (`credit_assignment.py`), all critic-free:
+**Token-level process advantages** (`src/tau_rlvr/process_grpo_trainer.py`). Stock GRPO gives one
+advantage to every token of a completion. Following DeepSeekMath §4.1.3, `ProcessGRPOTrainer`
+normalises step scores across the group and gives each token the sum of normalised scores of its
+own step and all later steps:
 
-| Estimator | Extra rollouts | Signal |
+`A[i,t] = A_outcome[i] + λ · A_process[i,t]`
+
+A correct first call in a completion whose second call is wrong is therefore pushed up, not down.
+
+**Baseline.** The binary reward of Nemotron-Tool-N1 (Zhang et al., 2025): 1 if the output is
+well-formed and the calls match the reference as a set, else 0. Tool-N1's `<think>` format
+requirement is dropped so all arms share one output format.
+
+**Controlled comparison.** All arms use the same trainer class, untruncated sampler
+(`top_k=0, top_p=1`, so rollouts match the full-softmax gradient), token-level loss, k3 KL
+(β = 0.04), data order and hyperparameters. Only the reward and the advantage differ.
+
+| Setting | Value |
+|---|---|
+| Model | Qwen/Qwen2.5-1.5B-Instruct, bf16, LoRA r=32, α=64 on all projections |
+| Training data | ToolACE (10,437 single-turn tasks: 9,082 call, 1,355 no-call); 500 held out |
+| Prompt format | BFCL's own Qwen FC handler, so train and eval prompts match |
+| GRPO | 8 generations per prompt, 4 prompts per step, 500 steps, max 256 new tokens |
+| Optimiser | AdamW, lr 1e-5, constant with 3% warmup, grad clip 1.0 |
+| Compute | one A40 / A100 per run, 2–3.5 h training + ~30 min evaluation |
+
+## Engineering: what broke and the guards against it
+
+The first full sweep (9 training runs) produced nothing usable, and diagnosing it shaped the tooling:
+
+| Symptom | Root cause | Fix and regression test |
 |---|---|---|
-| outcome (GRPO) | 0 | one normalised scalar per episode, broadcast |
-| return-to-go | 0 | γ-discounted, group-normalised |
-| GiGPO (Feng et al., 2025) | 0 | episode advantage + advantage among episodes that visited the **same env state** |
-| VinePPO (Kazemnejad et al., 2024) | K per state | `A_t = V(s_{t+1}) − V(s_t)`, V from K Monte-Carlo branches out of env snapshots |
+| ~530 s per step; runs hit the 7 h limit at step 45/300 | With gradient checkpointing in train mode, HF disables the KV cache, so every sampled token re-encoded the 1.7k-token prompt | Sample in eval mode; `test_sampling_uses_kv_cache_with_gradient_checkpointing` |
+| 15 GB allocation → CUDA OOM | TRL 0.15.2 passes `logits_to_keep`, which transformers 4.48 silently ignores, so the model built vocab-sized logits for every prompt token | Version-aware kwarg; `test_per_token_logps_only_materialise_completion_logits` |
+| `reward_std = 0`, `grad_norm = 0` on every step | Train-mode generation produced unparseable rollouts, so every group scored the same and GRPO's update was exactly zero | Fixed by eval-mode sampling; `test_update_is_nonzero_when_group_rewards_differ` |
 
-**Blame-localisation benchmark** (`experiments/credit_assignment_bench.py`):
-groups of 8 noisy-oracle episodes per task, with p_fatal scaled so about 50% succeed.
-For each failed episode, **top-1** = the most-negative advantage lands on the true fatal
-step; **blame@fatal** = share of negative advantage mass on that step.
-24 tasks × 8 episodes per horizon, K=8 (`results/credit_assignment_bench.txt`):
+Each test fails on the old code and passes on the new. To keep a broken setup from burning
+GPU-hours again, sweeps are now **gated**: `carc/run.sh sweep` first submits a preflight job
+(`carc/jobs/preflight.sh`), which does the following:
+
+- runs the test suite;
+- prints sampled vs greedy rollouts with verifier labels (`scripts/inspect_rollouts.py`);
+- trains short pilots of both trainer paths;
+- has `scripts/preflight.py` fail the job if a pilot has no reward spread or gradient, mostly
+  unparseable samples, or a projected runtime over 85% of the time limit.
+
+The sweep array is submitted with `--dependency=afterok` on that job. The preflight for the reported
+sweep measured 24–28 s per step, reward spread and non-zero gradients on 100% of steps, and 6%
+parse failures.
+
+Other fixes along the way:
+- Reentrant gradient checkpointing dropped the LoRA graph.
+- VinePPO Monte-Carlo seeds used Python's per-process salted `hash()`, so benchmark numbers changed
+  between runs.
+- TRL's implicit `top_k=50` sampled off-policy.
+- The original significance test pooled seeds and ignored run-to-run variance.
+
+## Further experiments (CPU, fully reproducible)
+
+### Reward-hacking audit
+
+`scripts/audit_rewards.py` scores 8 adversarial completions, each wrong in a specific way, as a share
+of the gold answer's reward. GRPO only sees rankings within a group, so an exploit scoring close to
+gold is a gradient toward it.
+
+| Exploit | What's wrong | Summed outcome rewards | **Process reward** |
+|---|---|---:|---:|
+| `duplicate_spam` | read call twice, never writes | 70% | **21%** |
+| `skip_the_write` | only the read | 75% | **25%** |
+| `wrong_entity` | refunds another customer's order | 83% | **0%** |
+| `tool_spray` | calls every tool | 92% | **33%** |
+| `write_before_read` | skips verification | 92% | **44%** |
+| `empty_arguments` | right names, no arguments | 83% | **0%** |
+| `loop_padding` | gold + 12 redundant calls | 78% | **30%** |
+| `prose_wrapped` | JSON inside chatty prose | 100% | **50%** |
+| **exploits ≥ 75% of gold** | | **6 / 8** | **0 / 8** |
+
+### Long-horizon credit assignment
+
+`src/tau_rlvr/retail_env.py` is a stateful, τ-bench-style retail environment. A scripted user reveals
+order IDs when asked, and reward is *final DB state == goal state*. Irreversible mistakes
+(a write on the wrong order, ending early) are marked as the episode's **point of no return**, which
+gives a ground truth for "was the fatal mistake at step 12 or step 148?".
+`scripts/credit_assignment_bench.py` measures how often each critic-free estimator puts its most
+negative advantage on that step (top-1), and the share of negative advantage mass placed there
+(blame@fatal). Setup: 24 tasks × 8 episodes per horizon, VinePPO K = 8.
 
 | Intents | Mean T | Chance | Outcome GRPO | Return-to-go | GiGPO | VinePPO |
 |---:|---:|---:|---:|---:|---:|---:|
 | 1 | 4.6 | 0.56 | 0.56 / 0.56 | 0.56 / 0.56 | 0.75 / 0.57 | **1.00 / 0.93** |
-| 2 | 8.4 | 0.33 | 0.33 / 0.33 | 0.33 / 0.33 | 0.49 / 0.34 | **0.93 / 0.77** |
-| 4 | 16.4 | 0.19 | 0.19 / 0.19 | 0.19 / 0.19 | 0.44 / 0.19 | **0.93 / 0.57** |
-| 8 | 30.3 | 0.11 | 0.11 / 0.11 | 0.11 / 0.11 | 0.22 / 0.11 | **0.94 / 0.47** |
-| 16 | 62.7 | 0.09 | 0.09 / 0.09 | 0.09 / 0.09 | 0.15 / 0.09 | **0.89 / 0.30** |
-| 32 | 125.1 | 0.03 | 0.03 / 0.03 | 0.03 / 0.03 | 0.10 / 0.03 | **0.88 / 0.21** |
+| 4 | 16.4 | 0.19 | 0.19 / 0.19 | 0.19 / 0.19 | 0.44 / 0.19 | **0.92 / 0.62** |
+| 16 | 62.7 | 0.09 | 0.09 / 0.09 | 0.09 / 0.09 | 0.15 / 0.09 | **0.87 / 0.30** |
+| 32 | 125.1 | 0.03 | 0.03 / 0.03 | 0.03 / 0.03 | 0.10 / 0.03 | **0.80 / 0.19** |
 
-What it shows:
-- **Outcome-only GRPO is exactly at chance at every horizon.** In a failed
-  episode, the fatal refund and the 100 correct lookups before it get the same gradient.
-- **Return-to-go with a terminal reward adds nothing.** Every step of a failed
-  episode has return 0, so it matches outcome GRPO exactly.
-- **GiGPO beats chance (2–3×) for free**, but each anchor-state comparison
-  is a one-sample Q estimate, and its gain shrinks as states stop recurring at long horizons.
-- **VinePPO localises the fatal step ~90% of the time even at T≈125**, at
-  K·T extra rollouts per episode. That's cheap in a simulator and expensive with
-  an LLM. Its blame@fatal falls with T because MC noise spreads over more steps,
-  so K has to grow with horizon. Caveat: here the MC branches use the same policy as the
-  rollouts, which is the on-policy value VinePPO assumes.
+What the table shows:
+- Outcome-only GRPO and return-to-go are exactly at chance at every horizon: in a failed episode,
+  the fatal write and the correct steps before it get the same signal.
+- GiGPO's same-state comparison helps without extra rollouts, but less as states stop recurring.
+- VinePPO still finds the fatal step 80% of the time at T ≈ 125, at K·T extra rollouts per episode.
+  Its blame@fatal falls with horizon, so K must grow with T.
 
-**Trainer** (`multiturn_trainer.py`): batched lockstep rollouts across the group;
-each assistant turn is a training sample on its own context, and tool and user
-tokens are never trained on. Each turn gets its estimator's advantage and a PPO-clipped
-loss with a k3 KL to the adapter-disabled reference (no second model in
-memory). Also: token-level normalisation, `position_ids` that are correct under left
-padding (tested against unpadded forward passes), and VinePPO branches for all
-unique states rolled out in one batched no-grad pass.
+Full table: [`results/credit_assignment_bench.txt`](results/credit_assignment_bench.txt). The
+multi-turn trainer that uses these estimators (`src/tau_rlvr/multiturn_trainer.py`) is tested
+end-to-end on a tiny model; no multi-turn GPU results are claimed.
 
-**Fixed along the way:** `trl==0.9.6` had no `GRPOTrainer`; batch size 1 with 8
-generations fails TRL's divisibility check; the old parser was O(n³) and
-crashed with `RecursionError` on deeply nested brackets; and both TRL 0.15.2 GRPO
-(implicit `top_k=50`) and Qwen's `generation_config` (`top_k=20`, repetition penalty)
-sample off-policy relative to the full-softmax gradient. Both trainers now sample
-from the untruncated distribution.
-
-> **Scope note.** The audit, environment, estimators and benchmark are fully
-> reproducible on CPU. Both trainers are verified end-to-end on a tiny Qwen2
-> checkpoint with real TRL 0.15.2 (`tests/test_trainers_smoke.py`). GPU training
-> curves for Qwen2.5-7B (`--algo process_grpo` vs `grpo`, and `--credit` sweeps)
-> are the next experiment; no 7B results are claimed here.
-
----
-
-## Why RLVR for tool calling
-
-[tau2-bench](https://github.com/sierra-research/tau2-bench) measures whether an LLM can act as a support agent: read a request and emit the right tool calls (`get_order_status`, `refund_order`, `exchange_item`). Instruction-tuned models chat well but are unreliable at strict, structured output. They wrap JSON in prose, invent fields, or pick a plausible tool instead of the correct one. All of those failures can be **checked by a program**, so the reward can be computed exactly, with no human preference labels.
-
-## Baseline reward design (`reward_func.py`)
-
-| Reward | Checks | Range |
-|---|---|---|
-| `format_reward_func` | Output parses as JSON tool calls; every call has `name` (+0.5) and `arguments` (+1.0) | -1.0 to 1.0 |
-| `correctness_reward_func` | Multiset recall of ground-truth tool names, minus a penalty for hallucinated tools | -0.5 to 1.0 |
-| `argument_fidelity_reward_func` | Field-level exact match of each *reference* call's arguments (recall) | -0.5 to 1.0 |
-| `trajectory_order_reward_func` | Longest-common-subsequence ratio between predicted and expected call order | 0.0 to 1.0 |
-
-TRL sums the four rewards (weight 1.0 each) and normalises within each group. The audit above shows why `--algo process_grpo` replaces them with the single step-verified `process_reward_func`.
-
-## Pipeline
-
-```
-python main.py --mode 3 [--algo grpo|process_grpo]
-  1. Load Qwen2.5-7B-Instruct in 4-bit NF4, attach LoRA adapters        model_setup.py
-  2. Build tasks (real / synthetic / 50-50), 80/20 train/val split       dataset_prep.py
-  3. GRPO: 8 generations per prompt, scored by the rewards                trainer.py, grpo_config.py
-     (process_grpo: + token-level process advantages)                    process_grpo_trainer.py
-  4. A/B evaluation: base vs. fine-tuned on held-out prompts              evaluation.py
-  5. Benchmarks: tau-bench pass^k, out-of-domain, multi-turn context      benchmark_eval.py
-
-python main.py --algo multiturn --credit gigpo|vine|outcome|return_to_go
-  agent loop in retail_env.py, turn-level advantages, clipped PG + KL    multiturn_trainer.py
-```
-
-## Hyperparameters (`grpo_config.py`)
-
-| Parameter | Value |
-|---|---|
-| Base model | Qwen/Qwen2.5-7B-Instruct |
-| Quantization | 4-bit NF4 (bitsandbytes), bf16 compute |
-| LoRA | r = 16, α = 32, q/k/v/o + gate/up/down projections |
-| Optimizer / LR | paged AdamW 8-bit, 1e-5, cosine schedule, 10% warmup |
-| Steps | 300 (CLI `--max_steps`) |
-| Batch | 8 per device (= one prompt × 8 generations) × 4 gradient accumulation |
-| GRPO generations | 8 per prompt, max 512 completion tokens |
-| KL β | 0.04 |
-
-## Results
-
-```
-=== Evaluation Results ===
-Base Model JSON Formatting Accuracy: 40.0%
-Finetuned Model JSON Formatting Accuracy: 80.0%
-```
-
-**Scope of this result:** the A/B check runs on **5 held-out prompts**, so 40% → 80% is 2/5 → 4/5 valid JSON tool calls after a 75-step run on 40 training tasks. It measures *format* compliance, not tool-choice correctness. It shows that the reward signal moves the model in the right direction; it is not a benchmark score.
-
-**Next steps:** 7B runs comparing `--algo grpo` vs `process_grpo` and sweeping `--credit` in the multi-turn env; evaluate on the full tau2-bench test split; run multiple seeds.
-
-## Run it
-
-GPU training needs Python 3.10+ and a CUDA GPU with 16 GB+ VRAM (24 GB recommended). The audit, environment, credit-assignment benchmark and tests run on CPU.
+## Reproduce
 
 ```bash
-pip install -r requirements.txt
+pip install -e ".[train,dev]"          # CPU is enough for everything below except training
+pip install -e ".[bench]"              # official BFCL checker (bfcl-eval)
 
-# GPU training
-python main.py --mode 3                                   # baseline GRPO (1 = real, 2 = synthetic, 3 = 50/50)
-python main.py --algo process_grpo --mode 3               # process supervision
-python main.py --algo multiturn --credit gigpo            # multi-turn agent RL
-python main.py --algo multiturn --credit vine --vine_k 4
+pytest -q                              # 69 tests, incl. end-to-end GRPO on a tiny Qwen2 (CPU, ~30 s)
+python scripts/audit_rewards.py        # reward-hacking audit
+python scripts/credit_assignment_bench.py
 
-# CPU research tooling (no GPU, no model download)
-python reward_hacking.py                                  # reward red-team audit
-python experiments/credit_assignment_bench.py             # blame-localisation sweep (~1 min)
-pytest tests -q                                           # 45 tests
+# One arm on a GPU: train, then evaluate on ToolACE held-out and all of BFCL
+python scripts/train.py --config configs/bfcl_qwen1.5b.yaml --algo process_grpo --seed 0
+python scripts/inspect_rollouts.py --config configs/bfcl_qwen1.5b.yaml   # what the policy samples
+python scripts/report.py --runs runs --prefix bfcl-qwen1.5b --out results/bfcl
 ```
 
-## Repository layout
+On a Slurm cluster (scripts written for USC CARC, adaptable to others):
+
+```bash
+carc/run.sh connect                    # one shared SSH session (one 2FA prompt)
+carc/run.sh setup                      # conda env, models and datasets on scratch
+carc/run.sh sweep carc/sweeps/bfcl.txt # preflight gate, then base + 3 arms x 3 seeds as an array
+carc/run.sh status && carc/run.sh pull
+```
+
+Each run writes `runs/<name>-<arm>-s<seed>/`:
+- `config.json`: commit, GPU and Slurm job ID;
+- `log_history.json`: per-step reward, step labels, KL and gradient norm;
+- `metrics.json`;
+- `eval_records.jsonl`: every model output and the checker's verdict;
+- the LoRA adapter.
+
+## Layout
 
 ```
-main.py                    entry point: --algo grpo | process_grpo | multiturn
-model_setup.py             4-bit NF4 Qwen2.5-7B + LoRA
-dataset_prep.py            tau2 trace formatting + synthetic task generator
-reward_func.py             four baseline verifiable reward functions
-grpo_config.py             GRPO hyperparameters
-trainer.py                 GRPOTrainer wrapper with early stopping
-evaluation.py              base vs. fine-tuned A/B evaluation
-benchmark_eval.py          tau-bench pass^k, out-of-domain, multi-turn context
-
-reward_hacking.py          red-team audit: 8 exploits vs. any reward function
-process_reward.py          step verifier, scalar process reward, token-level advantages
-process_grpo_trainer.py    GRPOTrainer subclass with (B, T) process advantages
-retail_env.py              stateful tau-bench-style env, scripted user, point of no return
-credit_assignment.py       outcome / return-to-go / GiGPO / VinePPO estimators
-multiturn_trainer.py       multi-turn rollouts + turn-level clipped PG + KL
-experiments/               credit-assignment blame-localisation benchmark
-results/                   saved audit and benchmark outputs
-tests/                     logic tests + tiny-Qwen2 trainer smoke tests
+src/tau_rlvr/
+  process_reward.py        step verifier, process / binary rewards, token-level advantages
+  process_grpo_trainer.py  GRPOTrainer subclass: (B, T) advantages, step-label metrics
+  toolace.py, bfcl.py      ToolACE training data; BFCL v4 generation + official checker
+  evaluate.py              held-out scoring and pass^k
+  rewards.py, reward_hacking.py           summed outcome rewards and the exploit audit
+  retail_env.py, credit_assignment.py     multi-turn env and credit-assignment estimators
+  multiturn_trainer.py, credit_bench.py   multi-turn GRPO and the blame-localisation benchmark
+  data.py, model.py        synthetic retail tasks; model / LoRA loading
+scripts/                   train, report, preflight, inspect_rollouts, audit, benchmark
+configs/                   experiment configs (bfcl_qwen1.5b.yaml is the headline run)
+carc/                      Slurm jobs, sweep files, environment setup
+results/                   committed outputs: BFCL table, figures, stats, audit, benchmark
+tests/                     69 tests: verifier, rewards, env, estimators, trainers, gate, stats
 ```
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).
 
 Soorya Narayanan · [GitHub](https://github.com/Soorya2201) · [LinkedIn](https://www.linkedin.com/in/soorya-venkat)
